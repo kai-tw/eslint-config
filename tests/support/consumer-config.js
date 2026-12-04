@@ -3,6 +3,15 @@ import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
 import tseslint from 'typescript-eslint';
 
+// The files these tests lint do not exist on disk, so the rules that read types have no
+// type information to read. `TypedProject` lints them in a project of real files.
+const typeAwareRulesOff = {
+  '@typescript-eslint/no-floating-promises': 'off',
+  '@typescript-eslint/prefer-nullish-coalescing': 'off',
+  '@typescript-eslint/prefer-optional-chain': 'off',
+  '@typescript-eslint/switch-exhaustiveness-check': 'off',
+};
+
 /**
  * The flat config a consumer writes: typescript-eslint's parser and plugin, a `files`
  * entry for TypeScript and JSX, the named configs of this package in the order given,
@@ -43,16 +52,32 @@ export class ConsumerConfig {
     return result.messages;
   }
 
-  async createESLint() {
+  /**
+   * What `eslint --fix` makes of the code, with the messages that are left. ESLint fixes in
+   * up to ten passes, so a fix that uncovers another is applied too.
+   * @param {string} filePath relative to the consumer's root; the file need not exist
+   * @param {string} code
+   */
+  async fix(filePath, code) {
+    const eslint = await this.createESLint(true);
+    const [result] = await eslint.lintText(code, { filePath });
+    assert.deepEqual(result.messages.filter((message) => message.fatal), []);
+    return { output: result.output ?? code, messages: result.messages };
+  }
+
+  /** @param {boolean} [fix] */
+  async createESLint(fix = false) {
     const { default: plugin } = await import('@kai-tw/eslint-config');
     const packageObjects = this.configNames.flatMap((name) => [plugin.configs[name]].flat());
     return new ESLint({
       cwd: this.cwd,
+      fix,
       overrideConfigFile: true,
       overrideConfig: [
         tseslint.configs.base,
         { files: ['**/*.ts', '**/*.tsx', '**/*.jsx'] },
         ...packageObjects,
+        { rules: typeAwareRulesOff },
         ...this.consumerObjects,
       ],
     });

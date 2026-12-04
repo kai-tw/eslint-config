@@ -3,7 +3,7 @@
 Disallows functions declared at the top level of a module. Behaviour belongs on a class
 that callers create with `new`, so its dependencies arrive through the constructor.
 
-Enabled as an error by `configs.recommended`.
+Enabled as an error by `configs.next`, `configs.api` and `configs.browser`.
 
 ## What it reports
 
@@ -48,6 +48,12 @@ export class InvoiceTotal {
   }
 }
 ```
+
+## No fix
+
+The rule has no fix and no suggestion. Moving a function onto a class decides what the
+class is, what it receives through its constructor and who creates it, and no rewrite of
+one file can decide that.
 
 ## Options
 

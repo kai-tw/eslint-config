@@ -53,14 +53,7 @@ class TopLevelFunctionReporter {
     const specifierExportNames = this.exportNamesBySpecifier(program);
     for (const statement of program.body) {
       for (const binding of this.bindingsOf(statement)) {
-        const exportNames =
-          binding.bindingName === null
-            ? binding.exportNames
-            : [...binding.exportNames, ...(specifierExportNames.get(binding.bindingName) ?? [])];
-        if (exportNames.some((name) => this.allowedExportNames.has(name))) {
-          continue;
-        }
-        if (this.allowsComponents && this.isComponent(binding)) {
+        if (this.isAllowed(binding, specifierExportNames)) {
           continue;
         }
         this.context.report({
@@ -73,6 +66,32 @@ class TopLevelFunctionReporter {
   }
 
   /**
+   * Whether an option exempts the binding: by a name it is exported under, or as a component.
+   * @param {TopLevelFunctionBinding} binding
+   * @param {Map<string, string[]>} specifierExportNames
+   */
+  isAllowed(binding, specifierExportNames) {
+    const exportNames = this.exportNamesOf(binding, specifierExportNames);
+    return (
+      exportNames.some((name) => this.allowedExportNames.has(name)) ||
+      (this.allowsComponents && this.isComponent(binding))
+    );
+  }
+
+  /**
+   * Every name the binding is exported under: by its own statement and by a specifier elsewhere.
+   * @param {TopLevelFunctionBinding} binding
+   * @param {Map<string, string[]>} specifierExportNames
+   * @returns {string[]}
+   */
+  exportNamesOf(binding, specifierExportNames) {
+    if (binding.bindingName === null) {
+      return binding.exportNames;
+    }
+    return [...binding.exportNames, ...(specifierExportNames.get(binding.bindingName) ?? [])];
+  }
+
+  /**
    * Local names exported by `export { local as name }` or `export default local`.
    * @param {TSESTree.Program} program
    * @returns {Map<string, string[]>}
@@ -81,23 +100,29 @@ class TopLevelFunctionReporter {
     /** @type {Map<string, string[]>} */
     const exportNames = new Map();
     for (const statement of program.body) {
-      if (statement.type === 'ExportNamedDeclaration' && statement.source === null) {
-        for (const specifier of statement.specifiers) {
-          const localName = this.moduleExportName(specifier.local);
-          exportNames.set(localName, [
-            ...(exportNames.get(localName) ?? []),
-            this.moduleExportName(specifier.exported),
-          ]);
-        }
-      } else if (
-        statement.type === 'ExportDefaultDeclaration' &&
-        statement.declaration.type === 'Identifier'
-      ) {
-        const localName = statement.declaration.name;
-        exportNames.set(localName, [...(exportNames.get(localName) ?? []), 'default']);
+      for (const [localName, exportedName] of this.exportedPairsOf(statement)) {
+        exportNames.set(localName, [...(exportNames.get(localName) ?? []), exportedName]);
       }
     }
     return exportNames;
+  }
+
+  /**
+   * Each local name that the statement exports, with the name it exports it under.
+   * @param {TSESTree.ProgramStatement} statement
+   * @returns {[string, string][]}
+   */
+  exportedPairsOf(statement) {
+    /** @type {[string, string][]} */
+    const pairs = [];
+    if (statement.type === 'ExportNamedDeclaration' && statement.source === null) {
+      for (const specifier of statement.specifiers) {
+        pairs.push([this.moduleExportName(specifier.local), this.moduleExportName(specifier.exported)]);
+      }
+    } else if (statement.type === 'ExportDefaultDeclaration' && statement.declaration.type === 'Identifier') {
+      pairs.push([statement.declaration.name, 'default']);
+    }
+    return pairs;
   }
 
   /**
@@ -111,18 +136,27 @@ class TopLevelFunctionReporter {
       case 'VariableDeclaration':
         return this.variableBindings(statement);
       case 'ExportNamedDeclaration':
-        if (statement.declaration?.type === 'FunctionDeclaration') {
-          return [this.declarationBinding(statement.declaration)];
-        }
-        if (statement.declaration?.type === 'VariableDeclaration') {
-          return this.variableBindings(statement.declaration);
-        }
-        return [];
+        return this.exportedBindings(statement);
       case 'ExportDefaultDeclaration':
         return this.defaultExportBindings(statement.declaration);
       default:
         return [];
     }
+  }
+
+  /**
+   * @param {TSESTree.ExportNamedDeclaration} statement
+   * @returns {TopLevelFunctionBinding[]}
+   */
+  exportedBindings(statement) {
+    const { declaration } = statement;
+    if (declaration?.type === 'FunctionDeclaration') {
+      return [this.declarationBinding(declaration)];
+    }
+    if (declaration?.type === 'VariableDeclaration') {
+      return this.variableBindings(declaration);
+    }
+    return [];
   }
 
   /**
