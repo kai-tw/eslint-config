@@ -4,18 +4,49 @@ Kai's shared ESLint rules and configs, for ESLint 9 flat config.
 
 ## Rules
 
-| Rule | What it reports | In `recommended` |
-|---|---|---|
-| [`@kai-tw/no-top-level-function`](docs/rules/no-top-level-function.md) | Functions declared at the top level of a module | error |
-| [`@kai-tw/prefer-enum`](docs/rules/prefer-enum.md) | Objects and arrays marked `as const`, and unions of string literals | error |
-| [`@typescript-eslint/no-extraneous-class`](https://typescript-eslint.io/rules/no-extraneous-class/) | Classes with only static members, only a constructor, or no members | error, default options |
+A rule of this package is named for what it does: `no-` forbids a construct, `prefer-` picks
+one form of several that do the same, and `require-` asks for a shape. Every rule is an error
+in `next`, `api` and `browser`. The last column says what `eslint --fix` or the editor can do:
+a **fix** is applied by `--fix`, a **suggestion** is offered in the editor because it changes
+how callers use the code, and **none** means the change is a design choice.
+
+| Group | Rule | What it reports | Fix |
+|---|---|---|---|
+| Structure | [`@kai-tw/no-top-level-function`](docs/rules/no-top-level-function.md) | Functions declared at the top level of a module | none |
+| Structure | [`@typescript-eslint/no-extraneous-class`](https://typescript-eslint.io/rules/no-extraneous-class/) | Classes with only static members, only a constructor, or no members | none, default options |
+| Structure | [`max-classes-per-file`](https://eslint.org/docs/latest/rules/max-classes-per-file) | A file that declares more than one class | none, default options |
+| Functions | [`@kai-tw/prefer-function-declaration`](docs/rules/prefer-function-declaration.md) | A named function bound to a variable: `const total = () => 1` | fix |
+| Functions | [`@kai-tw/prefer-arrow-function`](docs/rules/prefer-arrow-function.md) | An anonymous `function` expression that an arrow function can replace | fix |
+| Types | [`@kai-tw/prefer-enum`](docs/rules/prefer-enum.md) | Objects and arrays marked `as const`, and unions of string literals | suggestion, for an `as const` object |
+| Types | [`@typescript-eslint/switch-exhaustiveness-check`](https://typescript-eslint.io/rules/switch-exhaustiveness-check/) | A `switch` over an enum or a union that leaves a member out | suggestion, needs types |
+| Names | [`@kai-tw/require-error-suffix`](docs/rules/require-error-suffix.md) | A class that extends an error class and does not end in `Error`, and a class that ends in `Error` and extends none | suggestion, for a rename that stays in the file |
+| Names | [`@kai-tw/require-listener-name`](docs/rules/require-listener-name.md) | A function of the file that is registered as a listener and is not named `onXxx` | suggestion, for a rename that stays in the file |
+| Names | [`@kai-tw/require-question-getter`](docs/rules/require-question-getter.md) | A boolean getter not named `isXxx`, `canXxx`, `hasXxx` or `wasXxx`, a getter named that way that returns something else, and a no-parameter method named that way | suggestion, for the method |
+| Names | [`@typescript-eslint/naming-convention`](https://typescript-eslint.io/rules/naming-convention/) | Names outside the formats listed under [Naming](#naming) | none, options under [Naming](#naming) |
+| Control flow | [`complexity`](https://eslint.org/docs/latest/rules/complexity) | A function with more than 8 paths through it | none, `max` is 8 |
+| Control flow | [`no-constant-condition`](https://eslint.org/docs/latest/rules/no-constant-condition) | A condition that never changes, `while (true)` included | none, `checkLoops` is `all` |
+| Control flow | [`no-negated-condition`](https://eslint.org/docs/latest/rules/no-negated-condition) | An `if` with an `else`, or a conditional, that tests a negation | none, default options |
+| Errors | [`@kai-tw/no-throw-generic-error`](docs/rules/no-throw-generic-error.md) | `throw new Error(…)`, where an error class of the domain is meant | none |
+| Errors | [`no-empty`](https://eslint.org/docs/latest/rules/no-empty) | An empty block, an empty `catch` among them | none, default options |
+| Errors | [`no-useless-catch`](https://eslint.org/docs/latest/rules/no-useless-catch) | A `catch` that only rethrows | none, default options |
+| Suppressions | [`@kai-tw/no-lint-suppression`](docs/rules/no-lint-suppression.md) | A comment that switches a rule off: `eslint-disable` | suggestion, removes the comment |
+| Suppressions | [`@typescript-eslint/ban-ts-comment`](https://typescript-eslint.io/rules/ban-ts-comment/) | `@ts-ignore`, `@ts-nocheck` and an `@ts-expect-error` without a description | none, default options |
+| Safe code | [`@kai-tw/no-then-in-async`](docs/rules/no-then-in-async.md) | A `.then()` in an `async` function, where `await` is meant | none |
+| Safe code | [`@typescript-eslint/no-floating-promises`](https://typescript-eslint.io/rules/no-floating-promises/) | A promise that nothing awaits or handles | suggestion, needs types |
+| Safe code | [`@typescript-eslint/prefer-nullish-coalescing`](https://typescript-eslint.io/rules/prefer-nullish-coalescing/) | `\|\|` on a value that can be `null` or `undefined`, where `??` is meant | suggestion, needs types |
+| Safe code | [`@typescript-eslint/prefer-optional-chain`](https://typescript-eslint.io/rules/prefer-optional-chain/) | A check on a value and then on its member, where `?.` does both | fix, needs types |
+| Safe code | [`prefer-const`](https://eslint.org/docs/latest/rules/prefer-const) | A `let` that is never reassigned | fix |
+
+Functions live in class methods. Inside them, a named function is `function Name() {}` or
+`async function Name() {}`, and an anonymous one is `() => {}` or `async () => {}`. A getter
+that answers yes or no is named as a question: `get isEmpty(): boolean`.
 
 ## Install
 
 The package is installed from a git tag:
 
 ```sh
-npm install --save-dev github:kai-tw/eslint-config#v0.1.0
+npm install --save-dev github:kai-tw/eslint-config#v0.2.0
 ```
 
 which adds this to `package.json`:
@@ -23,7 +54,7 @@ which adds this to `package.json`:
 ```json
 {
   "devDependencies": {
-    "@kai-tw/eslint-config": "github:kai-tw/eslint-config#v0.1.0"
+    "@kai-tw/eslint-config": "github:kai-tw/eslint-config#v0.2.0"
   }
 }
 ```
@@ -31,22 +62,47 @@ which adds this to `package.json`:
 It needs `eslint` 9 as a peer, and the `@typescript-eslint` plugin registered by the
 consumer's own config, for example through
 [`typescript-eslint`](https://typescript-eslint.io/getting-started/) or a framework config
-that includes it. `recommended` turns on `@typescript-eslint/no-extraneous-class` without
+that includes it. Each config turns on `@typescript-eslint/no-extraneous-class` without
 registering that plugin, because one namespace registered with two different plugin objects
 is an error. Without it, ESLint stops with exit code 2 and reports that it could not find
 the plugin `@typescript-eslint`.
+
+Four rules read types: `no-floating-promises`, `prefer-nullish-coalescing`,
+`prefer-optional-chain` and `switch-exhaustiveness-check`. The consumer's parser needs type information for every file
+the config reaches, for example through the project service:
+
+```js
+{
+  languageOptions: {
+    parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+  },
+}
+```
+
+Without it, ESLint stops with `You have used a rule which requires type information` and
+names the rule. See [typed linting](https://typescript-eslint.io/getting-started/typed-linting/).
 
 The sources are plain JavaScript modules with JSDoc types, so nothing is built on install.
 
 ## Configs
 
 The default export is the plugin. Its configs are arrays of flat config objects, spread into
-the consumer's config.
+the consumer's config. A project uses the one config for its kind. Each of them registers
+the `@kai-tw` plugin and turns on the rules above as errors, and none names `files` for
+those rules, so they apply to every file the consumer lints.
 
-### `configs.recommended`
+They also set `linterOptions.noInlineConfig`, so ESLint ignores every inline config comment:
+`eslint-disable`, `/* eslint rule: … */` and `/* global … */`. ESLint warns about each one.
+That is what lets `@kai-tw/no-lint-suppression` see a comment that names no rule; ESLint
+would otherwise apply it to that rule as well and hide the report.
 
-Registers the `@kai-tw` plugin and turns on the three rules above as errors. It names no
-`files`, so it applies to every file the consumer lints.
+| Config | For |
+|---|---|
+| `configs.next` | A Next.js app |
+| `configs.api` | An API project |
+| `configs.browser` | A browser project |
+
+`configs.api` and `configs.browser` hold only those rules for now.
 
 ```js
 // eslint.config.mjs
@@ -55,16 +111,20 @@ import kaiTw from '@kai-tw/eslint-config';
 
 export default [
   ...tseslint.configs.recommended,
-  ...kaiTw.configs.recommended,
+  {
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+  },
+  ...kaiTw.configs.api,
 ];
 ```
 
 ### `configs.next`
 
-For a Next.js app. It goes after `configs.recommended`, and gives
-`@kai-tw/no-top-level-function` the exemptions that Next.js file conventions and React
-function components need. ESLint takes a rule's options whole from the last object that
-matches a file, so each object states both options:
+On top of those rules, it gives `@kai-tw/no-top-level-function` the exemptions that
+Next.js file conventions and React function components need. ESLint takes a rule's options
+whole from the last object that matches a file, so each object states both options:
 
 | Files | `allowExports` | `allowComponents` |
 |---|---|---|
@@ -74,7 +134,9 @@ matches a file, so each object states both options:
 | `**/app/**/{robots,sitemap}.{ts,js}` | `default` | `false` |
 | `**/app/**/opengraph-image.{tsx,jsx,ts,js}` | `default` | `true` |
 
-Any other top-level function in these files is still reported.
+Any other top-level function in these files is still reported. A function kept by one of
+these exemptions is still written by `@kai-tw/prefer-function-declaration`, so a component is
+`export function PriceTag() {}`.
 
 ```js
 // eslint.config.mjs
@@ -83,7 +145,11 @@ import kaiTw from '@kai-tw/eslint-config';
 
 export default [
   ...tseslint.configs.recommended,
-  ...kaiTw.configs.recommended,
+  {
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+  },
   ...kaiTw.configs.next,
   {
     files: ['test/**'],
@@ -94,6 +160,23 @@ export default [
 
 An object placed after the package's configs, like the test zone above, changes a rule for
 the files it names.
+
+## Naming
+
+`@typescript-eslint/naming-convention` starts from its default options, changed where they
+clash with the rules above or with names that cannot be camelCase. Every config uses these
+options; a leading or trailing underscore is allowed on a variable, a function and any name
+not listed.
+
+| Names | Formats |
+|---|---|
+| Anything not listed | camelCase |
+| Variable | camelCase, UPPER_CASE |
+| Function | camelCase, PascalCase: a React function component, a route handler `GET` |
+| Class, interface, type alias, type parameter | PascalCase |
+| Enum member | PascalCase, because `prefer-enum` asks for enums |
+| Import | camelCase, PascalCase |
+| A name that needs quotes, such as `'Content-Type'` | not checked |
 
 ## Versions
 
@@ -117,7 +200,8 @@ npm run typecheck
 npm run lint
 ```
 
-The repository lints itself with `configs.recommended`.
+The repository lints itself with `configs.api`. `tsconfig.lint.json` gives the rules that read
+types their type information for `src`, `tests` and `eslint.config.js`.
 
 ## License
 

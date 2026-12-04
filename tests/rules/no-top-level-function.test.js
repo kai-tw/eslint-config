@@ -3,7 +3,7 @@ import { ConsumerConfig } from '../support/consumer-config.js';
 import { RuleCase } from '../support/rule-case.js';
 
 const rule = new RuleCase('no-top-level-function');
-const nextConsumer = new ConsumerConfig(['recommended', 'next'], []);
+const nextConsumer = new ConsumerConfig(['next'], []);
 
 const plainFile = 'src/domain/total.ts';
 const pageFile = 'src/app/x/page.tsx';

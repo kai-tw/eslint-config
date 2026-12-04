@@ -1,33 +1,159 @@
 /** @import { TSESLint } from '@typescript-eslint/utils' */
 import packageJson from '../package.json' with { type: 'json' };
+import noLintSuppression from './rules/no-lint-suppression.js';
+import noThenInAsync from './rules/no-then-in-async.js';
+import noThrowGenericError from './rules/no-throw-generic-error.js';
 import noTopLevelFunction from './rules/no-top-level-function.js';
+import preferArrowFunction from './rules/prefer-arrow-function.js';
 import preferEnum from './rules/prefer-enum.js';
+import preferFunctionDeclaration from './rules/prefer-function-declaration.js';
+import requireErrorSuffix from './rules/require-error-suffix.js';
+import requireListenerName from './rules/require-listener-name.js';
+import requireQuestionGetter from './rules/require-question-getter.js';
 
 const plugin = {
   meta: { name: packageJson.name, version: packageJson.version },
+  // A name is a verb and what it judges: `no-`, `prefer-` or `require-`.
   rules: {
+    'no-lint-suppression': noLintSuppression,
+    'no-then-in-async': noThenInAsync,
+    'no-throw-generic-error': noThrowGenericError,
     'no-top-level-function': noTopLevelFunction,
+    'prefer-arrow-function': preferArrowFunction,
     'prefer-enum': preferEnum,
+    'prefer-function-declaration': preferFunctionDeclaration,
+    'require-error-suffix': requireErrorSuffix,
+    'require-listener-name': requireListenerName,
+    'require-question-getter': requireQuestionGetter,
   },
   /** @type {Record<string, TSESLint.FlatConfig.Config[]>} */
   configs: {},
 };
 
+/**
+ * @typedef {object} NamingOption
+ * @property {string | string[]} selector
+ * @property {string[] | null} format
+ * @property {string[]} [modifiers]
+ * @property {string} [leadingUnderscore]
+ * @property {string} [trailingUnderscore]
+ */
+
+// The default options of @typescript-eslint/naming-convention, changed where they clash with
+// the rules of this package or with names that cannot be camelCase:
+// - an enum member is PascalCase, as `prefer-enum` asks for enums;
+// - a function may be PascalCase, for a React function component or a route handler `GET`;
+// - a name that needs quotes, such as the header 'Content-Type', is not checked.
+/** @type {NamingOption[]} */
+const namingConventionOptions = [
+  {
+    selector: 'default',
+    format: ['camelCase'],
+    leadingUnderscore: 'allow',
+    trailingUnderscore: 'allow',
+  },
+  { selector: 'import', format: ['camelCase', 'PascalCase'] },
+  {
+    selector: 'variable',
+    format: ['camelCase', 'UPPER_CASE'],
+    leadingUnderscore: 'allow',
+    trailingUnderscore: 'allow',
+  },
+  {
+    selector: 'function',
+    format: ['camelCase', 'PascalCase'],
+    leadingUnderscore: 'allow',
+    trailingUnderscore: 'allow',
+  },
+  { selector: 'typeLike', format: ['PascalCase'] },
+  { selector: 'enumMember', format: ['PascalCase'] },
+  {
+    selector: [
+      'classProperty',
+      'objectLiteralProperty',
+      'typeProperty',
+      'classMethod',
+      'objectLiteralMethod',
+      'typeMethod',
+      'accessor',
+      'enumMember',
+    ],
+    format: null,
+    modifiers: ['requiresQuotes'],
+  },
+];
+
+// A project uses the one config for its kind, so each config starts from these rules,
+// grouped by what they govern.
+/** @type {TSESLint.FlatConfig.Rules} */
+const baseRules = {
+  // Structure
+  '@kai-tw/no-top-level-function': 'error',
+  '@typescript-eslint/no-extraneous-class': 'error',
+  'max-classes-per-file': 'error',
+  // Functions
+  '@kai-tw/prefer-arrow-function': 'error',
+  '@kai-tw/prefer-function-declaration': 'error',
+  // Types
+  '@kai-tw/prefer-enum': 'error',
+  '@typescript-eslint/switch-exhaustiveness-check': 'error',
+  // Names
+  '@kai-tw/require-error-suffix': 'error',
+  '@kai-tw/require-listener-name': 'error',
+  '@kai-tw/require-question-getter': 'error',
+  '@typescript-eslint/naming-convention': ['error', ...namingConventionOptions],
+  // Control flow
+  complexity: ['error', { max: 8 }],
+  'no-constant-condition': ['error', { checkLoops: 'all' }],
+  'no-negated-condition': 'error',
+  // Errors
+  '@kai-tw/no-throw-generic-error': 'error',
+  'no-empty': 'error',
+  'no-useless-catch': 'error',
+  // Suppressions
+  '@kai-tw/no-lint-suppression': 'error',
+  '@typescript-eslint/ban-ts-comment': 'error',
+  // Safe code. The rules that read types need type information from the consumer's parser.
+  '@kai-tw/no-then-in-async': 'error',
+  '@typescript-eslint/no-floating-promises': 'error',
+  '@typescript-eslint/prefer-nullish-coalescing': 'error',
+  '@typescript-eslint/prefer-optional-chain': 'error',
+  'prefer-const': 'error',
+};
+
+// ESLint applies a comment such as `/* eslint-disable */` to every rule, so `no-lint-suppression`
+// would never see it. Ignoring inline config comments closes that gap, and ESLint warns about
+// each comment it ignores.
+/** @type {TSESLint.FlatConfig.LinterOptions} */
+const linterOptions = { noInlineConfig: true };
+
 Object.assign(plugin.configs, {
-  recommended: [
+  api: [
     {
-      name: '@kai-tw/recommended',
+      name: '@kai-tw/api',
       plugins: { '@kai-tw': plugin },
-      rules: {
-        '@kai-tw/no-top-level-function': 'error',
-        '@kai-tw/prefer-enum': 'error',
-        '@typescript-eslint/no-extraneous-class': 'error',
-      },
+      linterOptions,
+      rules: baseRules,
+    },
+  ],
+  browser: [
+    {
+      name: '@kai-tw/browser',
+      plugins: { '@kai-tw': plugin },
+      linterOptions,
+      rules: baseRules,
     },
   ],
   // ESLint replaces a rule's options whole when several objects match one file, so each
-  // object states both options, and the widest glob comes first for the others to replace.
+  // object after the first states both options, and the widest glob comes first for the
+  // others to replace.
   next: [
+    {
+      name: '@kai-tw/next',
+      plugins: { '@kai-tw': plugin },
+      linterOptions,
+      rules: baseRules,
+    },
     {
       name: '@kai-tw/next/components',
       files: ['**/*.{tsx,jsx}'],

@@ -9,7 +9,18 @@ test('[S5] reports an object literal marked as const', async () => {
   await rule.invalid({
     code: "const ParcelStatus = { sent: 'sent' } as const;",
     filename: parcelFile,
-    errors: [{ messageId: 'constAssertion' }],
+    errors: [
+      {
+        messageId: 'constAssertion',
+        suggestions: [
+          {
+            messageId: 'convertToEnum',
+            data: { name: 'ParcelStatus' },
+            output: "enum ParcelStatus {\n  sent = 'sent',\n}",
+          },
+        ],
+      },
+    ],
   });
 });
 
@@ -17,7 +28,18 @@ test('[S5] reports an exported object literal marked as const', async () => {
   await rule.invalid({
     code: "export const ParcelStatus = { sent: 'sent', stowed: 'stowed' } as const;",
     filename: parcelFile,
-    errors: [{ messageId: 'constAssertion' }],
+    errors: [
+      {
+        messageId: 'constAssertion',
+        suggestions: [
+          {
+            messageId: 'convertToEnum',
+            data: { name: 'ParcelStatus' },
+            output: "export enum ParcelStatus {\n  sent = 'sent',\n  stowed = 'stowed',\n}",
+          },
+        ],
+      },
+    ],
   });
 });
 
@@ -25,7 +47,18 @@ test('[S5] reports the as const object that stands in for a string enum', async 
   await rule.invalid({
     code: "const KiteShapes = { delta: 'delta', box: 'box' } as const;",
     filename: parcelFile,
-    errors: [{ messageId: 'constAssertion' }],
+    errors: [
+      {
+        messageId: 'constAssertion',
+        suggestions: [
+          {
+            messageId: 'convertToEnum',
+            data: { name: 'KiteShapes' },
+            output: "enum KiteShapes {\n  delta = 'delta',\n  box = 'box',\n}",
+          },
+        ],
+      },
+    ],
   });
 });
 
@@ -33,7 +66,18 @@ test('[S5] reports an object literal of numbers marked as const', async () => {
   await rule.invalid({
     code: 'const InvoiceDueDays = { first: 1 } as const;',
     filename: parcelFile,
-    errors: [{ messageId: 'constAssertion' }],
+    errors: [
+      {
+        messageId: 'constAssertion',
+        suggestions: [
+          {
+            messageId: 'convertToEnum',
+            data: { name: 'InvoiceDueDays' },
+            output: "enum InvoiceDueDays {\n  first = 1,\n}",
+          },
+        ],
+      },
+    ],
   });
 });
 
@@ -150,3 +194,65 @@ test('[B5] does not report a single string literal with undefined', async () => 
 test('[B5] does not report string literals mixed with another type', async () => {
   await rule.valid({ code: "type ParcelWeight = 'S' | 'M' | number;", filename: parcelFile });
 });
+
+test('[S5] suggests an enum for an indented const object, keeping its indentation', async () => {
+  await rule.invalid({
+    code: "namespace Lantern {\n  export const Shape = { delta: 'delta' } as const;\n}",
+    filename: parcelFile,
+    errors: [
+      {
+        messageId: 'constAssertion',
+        suggestions: [
+          {
+            messageId: 'convertToEnum',
+            data: { name: 'Shape' },
+            output: "namespace Lantern {\n  export enum Shape {\n    delta = 'delta',\n  }\n}",
+          },
+        ],
+      },
+    ],
+  });
+});
+
+test('[S5] suggests an enum with a quoted key that is a plain identifier', async () => {
+  await rule.invalid({
+    code: "const Shape = { 'delta': 'delta' } as const;",
+    filename: parcelFile,
+    errors: [
+      {
+        messageId: 'constAssertion',
+        suggestions: [
+          {
+            messageId: 'convertToEnum',
+            data: { name: 'Shape' },
+            output: "enum Shape {\n  delta = 'delta',\n}",
+          },
+        ],
+      },
+    ],
+  });
+});
+
+/** @type {[string, string][]} reported by prefer-enum, with no enum to suggest for it */
+const noSuggestionCases = [
+  ['a key that needs quotes', "const Shape = { 'two-part': 'two' } as const;"],
+  ['a computed key', "const Shape = { [key]: 'a' } as const;"],
+  ['a value that is not a literal', 'const Shape = { a: first } as const;'],
+  ['a spread element', 'const Shape = { ...base } as const;'],
+  ['a method', 'const Shape = { a() { return 1; } } as const;'],
+  ['an empty object', 'const Shape = {} as const;'],
+  ['a variable with a type annotation', "const Shape: Shapes = { a: 'a' } as const;"],
+  ['a declaration of two variables', "const Shape = { a: 'a' } as const, other = 1;"],
+  ['an object that is also checked with satisfies', "const Shape = { a: 'a' } as const satisfies Shapes;"],
+  ['an object that is returned', "function shapes() { return { a: 'a' } as const; }"],
+];
+
+for (const [title, code] of noSuggestionCases) {
+  test(`[S5] reports an as const object with ${title}, and suggests no enum`, async () => {
+    await rule.invalid({
+      code,
+      filename: parcelFile,
+      errors: [{ messageId: 'constAssertion', suggestions: [] }],
+    });
+  });
+}
