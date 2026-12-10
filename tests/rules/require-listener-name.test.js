@@ -213,12 +213,12 @@ const validCases = [
 
 for (const [title, code, errors, options = []] of invalidCases) {
   test(`reports ${title}`, async () => {
-    await rule.invalid({ code, filename, errors, options });
+    await rule.invalidAsync({ code, filename, errors, options });
   });
 }
 
 for (const [title, code, options = []] of validCases) {
   test(`does not report ${title}`, async () => {
-    await rule.valid({ code, filename, options });
+    await rule.validAsync({ code, filename, options });
   });
 }

@@ -17,17 +17,17 @@ export class RuleCase {
   }
 
   /** @param {import('eslint').RuleTester.ValidTestCase} testCase */
-  async valid(testCase) {
-    this.tester.run(this.ruleName, await this.loadRule(), { valid: [testCase], invalid: [] });
+  async validAsync(testCase) {
+    this.tester.run(this.ruleName, await this.loadRuleAsync(), { valid: [testCase], invalid: [] });
   }
 
   /** @param {import('eslint').RuleTester.InvalidTestCase} testCase */
-  async invalid(testCase) {
-    this.tester.run(this.ruleName, await this.loadRule(), { valid: [], invalid: [testCase] });
+  async invalidAsync(testCase) {
+    this.tester.run(this.ruleName, await this.loadRuleAsync(), { valid: [], invalid: [testCase] });
   }
 
   /** @returns {Promise<import('eslint').Rule.RuleModule>} */
-  async loadRule() {
+  async loadRuleAsync() {
     const ruleModule = await import(this.moduleUrl.href);
     return ruleModule.default;
   }

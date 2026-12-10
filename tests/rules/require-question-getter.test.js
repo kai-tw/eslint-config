@@ -308,18 +308,18 @@ const validCases = [
 
 for (const [title, code, errors, options] of invalidCases) {
   test(`reports ${title}`, async () => {
-    await rule.invalid({ code, filename, errors, ...(options && { options: [options] }) });
+    await rule.invalidAsync({ code, filename, errors, ...(options && { options: [options] }) });
   });
 }
 
 for (const [title, code, options] of validCases) {
   test(`does not report ${title}`, async () => {
-    await rule.valid({ code, filename, ...(options && { options: [options] }) });
+    await rule.validAsync({ code, filename, ...(options && { options: [options] }) });
   });
 }
 
 test('the report points at the declared name', async () => {
-  await rule.invalid({
+  await rule.invalidAsync({
     code: 'class C {\n  get aborted(): boolean { return true; }\n}',
     filename,
     errors: [{ ...notQuestion('aborted'), line: 2, column: 7, endLine: 2, endColumn: 14 }],

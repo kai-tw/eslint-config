@@ -41,7 +41,7 @@ const exemptionCases = [
 
 for (const [id, filePath, expected] of exemptionCases) {
   test(`[${id}] configs.next gives ${filePath} both options of its file convention`, async () => {
-    const [severity, options] = await nextConsumer.ruleEntry(filePath, ruleId);
+    const [severity, options] = await nextConsumer.ruleEntryAsync(filePath, ruleId);
     assert.equal(severity, 2);
     assert.deepEqual(
       { allowExports: [...options.allowExports].sort(), allowComponents: options.allowComponents },
@@ -51,14 +51,14 @@ for (const [id, filePath, expected] of exemptionCases) {
 }
 
 test('[S2] configs.next exempts nothing in a plain .ts file', async () => {
-  const [severity, options] = await nextConsumer.ruleEntry('src/domain/total.ts', ruleId);
+  const [severity, options] = await nextConsumer.ruleEntryAsync('src/domain/total.ts', ruleId);
   assert.equal(severity, 2);
   assert.notEqual(options?.allowComponents, true);
   assert.deepEqual(options?.allowExports ?? [], []);
 });
 
 test('[S3] page.tsx under configs.next reports only the helper beside the page exports', async () => {
-  const messages = await nextConsumer.lint(
+  const messages = await nextConsumer.lintAsync(
     'src/app/x/page.tsx',
     [
       'export default function Page() { return <main />; }',
@@ -74,7 +74,7 @@ test('[S3] page.tsx under configs.next reports only the helper beside the page e
 });
 
 test('[B4] page.tsx under configs.next reports neither generateMetadata nor a PascalCase component', async () => {
-  const messages = await nextConsumer.lint(
+  const messages = await nextConsumer.lintAsync(
     'src/app/x/page.tsx',
     [
       'function Heading() { return <h1 />; }',
@@ -86,7 +86,7 @@ test('[B4] page.tsx under configs.next reports neither generateMetadata nor a Pa
 });
 
 test('[B2] page.tsx under configs.next does not report an export default async function', async () => {
-  const messages = await nextConsumer.lint(
+  const messages = await nextConsumer.lintAsync(
     'src/app/x/page.tsx',
     'export default async function Page() { return <main />; }',
   );
@@ -94,14 +94,14 @@ test('[B2] page.tsx under configs.next does not report an export default async f
 });
 
 test('[B2] page.tsx under configs.next does not report an export default arrow function', async () => {
-  const messages = await nextConsumer.lint('src/app/x/page.tsx', 'export default () => <main />;');
+  const messages = await nextConsumer.lintAsync('src/app/x/page.tsx', 'export default () => <main />;');
   assert.deepEqual(messages, []);
 });
 
 test('[B2] a plain file under configs.next reports an export default async function', async () => {
-  const messages = await nextConsumer.lint(
+  const messages = await nextConsumer.lintAsync(
     'src/domain/load.ts',
-    'export default async function load() { return 1; }',
+    'export default async function loadAsync() { return 1; }',
   );
   assert.deepEqual(
     messages.map((message) => [message.ruleId, message.line]),
@@ -110,7 +110,7 @@ test('[B2] a plain file under configs.next reports an export default async funct
 });
 
 test('[B2] a plain file under configs.next reports an export default arrow function', async () => {
-  const messages = await nextConsumer.lint('src/domain/load.ts', 'export default () => 1;');
+  const messages = await nextConsumer.lintAsync('src/domain/load.ts', 'export default () => 1;');
   assert.deepEqual(
     messages.map((message) => [message.ruleId, message.line]),
     [[ruleId, 1]],
@@ -118,13 +118,13 @@ test('[B2] a plain file under configs.next reports an export default arrow funct
 });
 
 test('[S7] route.ts under configs.next reports only the helper beside GET, POST and generateStaticParams', async () => {
-  const messages = await nextConsumer.lint(
+  const messages = await nextConsumer.lintAsync(
     'app/api/x/route.ts',
     [
       'export async function GET() { return new Response(); }',
       'export async function POST() { return new Response(); }',
       'export function generateStaticParams() { return []; }',
-      'async function parseWidget(request: Request) { return request.text(); }',
+      'async function parseWidgetAsync(request: Request) { return request.text(); }',
     ].join('\n'),
   );
   assert.deepEqual(
@@ -134,7 +134,7 @@ test('[S7] route.ts under configs.next reports only the helper beside GET, POST 
 });
 
 test('[S7] robots.ts under configs.next reports only the helper beside the default export', async () => {
-  const messages = await nextConsumer.lint(
+  const messages = await nextConsumer.lintAsync(
     'app/robots.ts',
     [
       'export default function robots() { return { rules: [] }; }',
@@ -148,7 +148,7 @@ test('[S7] robots.ts under configs.next reports only the helper beside the defau
 });
 
 test('[S7] sitemap.ts under configs.next reports only the helper beside the default export', async () => {
-  const messages = await nextConsumer.lint(
+  const messages = await nextConsumer.lintAsync(
     'app/sitemap.ts',
     [
       'export default function sitemap() { return []; }',
@@ -162,7 +162,7 @@ test('[S7] sitemap.ts under configs.next reports only the helper beside the defa
 });
 
 test('[S7] opengraph-image.tsx under configs.next reports only the helper beside the default export', async () => {
-  const messages = await nextConsumer.lint(
+  const messages = await nextConsumer.lintAsync(
     'app/x/opengraph-image.tsx',
     [
       'export default function Image() { return new ImageFrame(<div />); }',
@@ -176,7 +176,7 @@ test('[S7] opengraph-image.tsx under configs.next reports only the helper beside
 });
 
 test('[S4] a .tsx file under configs.next reports the lowercase helper and not the component', async () => {
-  const messages = await nextConsumer.lint(
+  const messages = await nextConsumer.lintAsync(
     'src/presentation/price_tag.tsx',
     [
       'export function PriceTag() { return <span />; }',
@@ -190,7 +190,7 @@ test('[S4] a .tsx file under configs.next reports the lowercase helper and not t
 });
 
 test('[S4] a .tsx file under configs.next reports a component bound to an arrow function, by prefer-function-declaration and naming-convention but not no-top-level-function', async () => {
-  const messages = await nextConsumer.lint(
+  const messages = await nextConsumer.lintAsync(
     'src/presentation/price_tag.tsx',
     'export const PriceTag = () => <span />;',
   );
@@ -204,13 +204,13 @@ test('[S4] a .tsx file under configs.next reports a component bound to an arrow 
 });
 
 test('[B1] a test zone after configs.next silences top-level helpers under test/', async () => {
-  const tsMessages = await wiredConsumer.lint('test/helpers.ts', helperCode);
-  const tsxMessages = await wiredConsumer.lint('test/price_tag.test.tsx', helperCode);
+  const tsMessages = await wiredConsumer.lintAsync('test/helpers.ts', helperCode);
+  const tsxMessages = await wiredConsumer.lintAsync('test/price_tag.test.tsx', helperCode);
   assert.deepEqual([...tsMessages, ...tsxMessages], []);
 });
 
 test('[B1] the same helpers outside the test zone are still reported', async () => {
-  const messages = await wiredConsumer.lint('src/helpers.ts', helperCode);
+  const messages = await wiredConsumer.lintAsync('src/helpers.ts', helperCode);
   assert.deepEqual(
     messages.map((message) => [message.ruleId, message.line]),
     [
@@ -250,8 +250,58 @@ test('[S1] a consumer wired with configs.next and a test zone reports nothing on
 
   const messages = [];
   for (const [filePath, code] of files) {
-    messages.push(...(await wiredConsumer.lint(filePath, code)));
+    messages.push(...(await wiredConsumer.lintAsync(filePath, code)));
   }
 
   assert.deepEqual(messages, []);
+});
+
+const namingRuleId = '@typescript-eslint/naming-convention';
+
+const asyncNextNames = [
+  ['a route handler GET', 'app/api/x/route.ts', 'export async function GET() { return new Response(); }'],
+  ['a route handler POST', 'app/api/x/route.ts', 'export async function POST() { return new Response(); }'],
+  ['an async page', 'src/app/x/page.tsx', 'export default async function Page() { return <main />; }'],
+  ['an async layout', 'src/app/layout.tsx', 'export default async function Layout() { return <main />; }'],
+  ['generateMetadata', 'src/app/x/page.tsx', 'export async function generateMetadata() { return {}; }'],
+  ['generateStaticParams', 'src/app/x/page.tsx', 'export async function generateStaticParams() { return []; }'],
+  ['an async server component', 'src/presentation/price_tag.tsx', 'export async function PriceTag() { return <span />; }'],
+];
+
+for (const [title, filePath, code] of asyncNextNames) {
+  test(`configs.next does not ask ${title} for the suffix Async`, async () => {
+    assert.deepEqual(await nextConsumer.lintAsync(filePath, code), []);
+  });
+}
+
+const asyncNextNamesWithoutExemption = [
+  ['an async helper in a plain file', 'src/domain/lantern.ts', 'export class Lantern { run() { async function load() { return 1; } return load; } }'],
+  ['an async helper in a page', 'src/app/x/page.tsx', 'export class Lantern { run() { async function load() { return 1; } return load; } }'],
+  ['a function that only starts with generate', 'src/domain/lantern.ts', 'export class Lantern { run() { async function generateThing() { return 1; } return generateThing; } }'],
+  ['an async method named GET', 'src/domain/lantern.ts', 'export class Lantern { async GET() { return 1; } }'],
+  ['an async method named generateMetadata', 'src/domain/lantern.ts', 'export class Lantern { async generateMetadata() { return {}; } }'],
+];
+
+for (const [title, filePath, code] of asyncNextNamesWithoutExemption) {
+  test(`configs.next still asks ${title} for the suffix Async`, async () => {
+    const messages = await nextConsumer.lintAsync(filePath, code);
+    assert.deepEqual(
+      messages.map((message) => [message.ruleId, message.severity]),
+      [[namingRuleId, 2]],
+    );
+  });
+}
+
+test('configs.next accepts a route handler beside an async helper that ends in Async', async () => {
+  const messages = await nextConsumer.lintAsync(
+    'app/api/x/route.ts',
+    [
+      'export async function GET() { return new Response(await readWidgetAsync()); }',
+      'async function readWidgetAsync() { return "widget"; }',
+    ].join('\n'),
+  );
+  assert.deepEqual(
+    messages.map((message) => [message.ruleId, message.line]),
+    [[ruleId, 2]],
+  );
 });

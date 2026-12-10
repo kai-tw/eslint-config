@@ -75,7 +75,7 @@ const followingCode = [
   '        return 2;',
   '    }',
   '  }',
-  '  async light(): Promise<void> {',
+  '  async lightAsync(): Promise<void> {',
   '    await Promise.resolve(1);',
   '  }',
   '}',
@@ -85,8 +85,8 @@ for (const configName of configNames) {
   for (const [title, code, ruleId] of reportedCases) {
     test(`configs.${configName} reports ${title}`, async (t) => {
       const project = new TypedProject(configName);
-      t.after(() => project.close());
-      const messages = await project.lint(lanternFile, code);
+      t.after(() => project.closeAsync());
+      const messages = await project.lintAsync(lanternFile, code);
       assert.deepEqual(
         messages.map((message) => [message.ruleId, message.severity]),
         [[ruleId, 2]],
@@ -96,8 +96,8 @@ for (const configName of configNames) {
 
   test(`configs.${configName} reports nothing on code that follows the type-aware rules`, async (t) => {
     const project = new TypedProject(configName);
-    t.after(() => project.close());
-    assert.deepEqual(await project.lint(lanternFile, followingCode), []);
+    t.after(() => project.closeAsync());
+    assert.deepEqual(await project.lintAsync(lanternFile, followingCode), []);
   });
 }
 

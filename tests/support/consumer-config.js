@@ -33,8 +33,8 @@ export class ConsumerConfig {
    * @param {string} filePath relative to the consumer's root
    * @param {string} ruleId
    */
-  async ruleEntry(filePath, ruleId) {
-    const eslint = await this.createESLint();
+  async ruleEntryAsync(filePath, ruleId) {
+    const eslint = await this.createESLintAsync();
     const config = await eslint.calculateConfigForFile(filePath);
     return config.rules[ruleId];
   }
@@ -45,8 +45,8 @@ export class ConsumerConfig {
    * @param {string} filePath relative to the consumer's root; the file need not exist
    * @param {string} code
    */
-  async lint(filePath, code) {
-    const eslint = await this.createESLint();
+  async lintAsync(filePath, code) {
+    const eslint = await this.createESLintAsync();
     const [result] = await eslint.lintText(code, { filePath });
     assert.deepEqual(result.messages.filter((message) => message.fatal), []);
     return result.messages;
@@ -58,15 +58,15 @@ export class ConsumerConfig {
    * @param {string} filePath relative to the consumer's root; the file need not exist
    * @param {string} code
    */
-  async fix(filePath, code) {
-    const eslint = await this.createESLint(true);
+  async fixAsync(filePath, code) {
+    const eslint = await this.createESLintAsync(true);
     const [result] = await eslint.lintText(code, { filePath });
     assert.deepEqual(result.messages.filter((message) => message.fatal), []);
     return { output: result.output ?? code, messages: result.messages };
   }
 
   /** @param {boolean} [fix] */
-  async createESLint(fix = false) {
+  async createESLintAsync(fix = false) {
     const { default: plugin } = await import('@kai-tw/eslint-config');
     const packageObjects = this.configNames.flatMap((name) => [plugin.configs[name]].flat());
     return new ESLint({

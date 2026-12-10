@@ -37,6 +37,8 @@ const plugin = {
  * @property {string[]} [modifiers]
  * @property {string} [leadingUnderscore]
  * @property {string} [trailingUnderscore]
+ * @property {string[]} [suffix]
+ * @property {{ regex: string, match: boolean }} [filter]
  */
 
 // The default options of @typescript-eslint/naming-convention, changed where they clash with
@@ -45,7 +47,7 @@ const plugin = {
 // - a function may be PascalCase, for a React function component or a route handler `GET`;
 // - a name that needs quotes, such as the header 'Content-Type', is not checked.
 /** @type {NamingOption[]} */
-const namingConventionOptions = [
+const baseNamingOptions = [
   {
     selector: 'default',
     format: ['camelCase'],
@@ -81,6 +83,68 @@ const namingConventionOptions = [
     format: null,
     modifiers: ['requiresQuotes'],
   },
+];
+
+// A name is checked against the one option that fits it best, and an option with `async`
+// fits an async name better than the option for its selector. Each option below therefore
+// repeats the formats of the option it takes over from, and adds the suffix `Async`, so that
+// a caller sees from the name that a promise comes back.
+const asyncSuffix = ['Async'];
+/** @type {NamingOption} */
+const asyncFunctionOption = {
+  selector: 'function',
+  modifiers: ['async'],
+  format: ['camelCase', 'PascalCase'],
+  leadingUnderscore: 'allow',
+  trailingUnderscore: 'allow',
+  suffix: asyncSuffix,
+};
+/** @type {NamingOption[]} */
+const asyncMemberOptions = [
+  // A name that needs quotes is still not checked, as `requiresQuotes` says above.
+  {
+    selector: ['classMethod', 'classProperty', 'objectLiteralMethod', 'objectLiteralProperty'],
+    modifiers: ['async', 'requiresQuotes'],
+    format: null,
+  },
+  {
+    selector: 'variable',
+    modifiers: ['async'],
+    format: ['camelCase', 'UPPER_CASE'],
+    leadingUnderscore: 'allow',
+    trailingUnderscore: 'allow',
+    suffix: asyncSuffix,
+  },
+  {
+    selector: ['classMethod', 'classProperty', 'objectLiteralMethod', 'objectLiteralProperty'],
+    modifiers: ['async'],
+    format: ['camelCase'],
+    leadingUnderscore: 'allow',
+    trailingUnderscore: 'allow',
+    suffix: asyncSuffix,
+  },
+];
+
+/** @type {NamingOption[]} */
+const namingConventionOptions = [...baseNamingOptions, asyncFunctionOption, ...asyncMemberOptions];
+
+// Next fixes the names of some async functions: a route handler `GET`, an async component
+// such as a page, and the exports `generateMetadata` and `generateStaticParams` that
+// `no-top-level-function` lets a page, a layout and a route keep. A function of those names is
+// left to the option for functions, which asks for no suffix. A PascalCase function is a
+// component or a handler, as the formats above say, and a component is not named for being
+// async.
+/** @type {NamingOption[]} */
+const nextNamingConventionOptions = [
+  ...baseNamingOptions,
+  {
+    ...asyncFunctionOption,
+    filter: {
+      regex: '^(?:[A-Z]|generate(?:Metadata|StaticParams)$)',
+      match: false,
+    },
+  },
+  ...asyncMemberOptions,
 ];
 
 // A project uses the one config for its kind, so each config starts from these rules,
@@ -152,7 +216,10 @@ Object.assign(plugin.configs, {
       name: '@kai-tw/next',
       plugins: { '@kai-tw': plugin },
       linterOptions,
-      rules: baseRules,
+      rules: {
+        ...baseRules,
+        '@typescript-eslint/naming-convention': ['error', ...nextNamingConventionOptions],
+      },
     },
     {
       name: '@kai-tw/next/components',
