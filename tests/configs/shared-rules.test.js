@@ -63,8 +63,38 @@ const reportedCases = [
   ],
   [
     'a .then() in an async method',
-    'export class Lantern { async run(): Promise<void> { Promise.resolve(1).then(print); } }',
+    'export class Lantern { async runAsync(): Promise<void> { Promise.resolve(1).then(print); } }',
     '@kai-tw/no-then-in-async',
+  ],
+  [
+    'an async method without the suffix Async',
+    'export class Lantern { async load(): Promise<number> { return 1; } }',
+    '@typescript-eslint/naming-convention',
+  ],
+  [
+    'an async generator method without the suffix Async',
+    'export class Lantern { async *stream(): AsyncGenerator<number> { yield 1; } }',
+    '@typescript-eslint/naming-convention',
+  ],
+  [
+    'an async function without the suffix Async',
+    'export class Lantern { run() { async function load() { return 1; } return load; } }',
+    '@typescript-eslint/naming-convention',
+  ],
+  [
+    'a class property holding an async arrow function without the suffix Async',
+    'export class Lantern { load = async (): Promise<number> => 1; }',
+    '@typescript-eslint/naming-convention',
+  ],
+  [
+    'an async method of an object literal without the suffix Async',
+    'export class Lantern { run() { return { async load() { return 1; } }; } }',
+    '@typescript-eslint/naming-convention',
+  ],
+  [
+    'an async function with the suffix in the wrong case, loadasync',
+    'export class Lantern { async loadasync(): Promise<number> { return 1; } }',
+    '@typescript-eslint/naming-convention',
   ],
   [
     'an error class without the suffix',
@@ -101,14 +131,24 @@ const acceptedCases = [
       '}',
     ].join('\n'),
   ],
-  ['an await in an async method', 'export class Lantern { async run(): Promise<void> { await Promise.resolve(1); } }'],
+  ['an await in an async method', 'export class Lantern { async runAsync(): Promise<void> { await Promise.resolve(1); } }'],
+  ['an async method that ends in Async', 'export class Lantern { async loadAsync(): Promise<number> { return 1; } }'],
+  ['an async method with underscores around the suffix', 'export class Lantern { async _loadAsync_(): Promise<number> { return 1; } }'],
+  ['an async generator method that ends in Async', 'export class Lantern { async *streamAsync(): AsyncGenerator<number> { yield 1; } }'],
+  ['an async function that ends in Async', 'export class Lantern { run() { async function loadAsync() { return 1; } return loadAsync; } }'],
+  ['a class property holding an async arrow function that ends in Async', 'export class Lantern { loadAsync = async (): Promise<number> => 1; }'],
+  ['an async method of an object literal that ends in Async', 'export class Lantern { run() { return { async loadAsync() { return 1; } }; } }'],
+  ['an async method whose name needs quotes', "export class Lantern { async 'load-all'(): Promise<number> { return 1; } }"],
+  ['an async function of an object literal whose key needs quotes', "export class Lantern { run() { return { 'load-all': async () => 1 }; } }"],
+  ['an anonymous async function', 'export class Lantern { run() { return [1].map(async (item) => item); } }'],
+  ['a function that returns a promise without being async', 'export class Lantern { run() { function load() { return Promise.resolve(1); } return load; } }'],
 ];
 
 for (const configName of configNames) {
   const consumer = new ConsumerConfig([configName], []);
 
   test(`[S2] configs.${configName} reports a top-level function in a .ts file as an error`, async () => {
-    const messages = await consumer.lint(
+    const messages = await consumer.lintAsync(
       'src/domain/total.ts',
       'export function total() { return 1; }',
     );
@@ -119,7 +159,7 @@ for (const configName of configNames) {
   });
 
   test(`[S2] configs.${configName} reaches a .js file without naming files`, async () => {
-    const messages = await consumer.lint('src/domain/total.js', 'export const total = () => 1;');
+    const messages = await consumer.lintAsync('src/domain/total.js', 'export const total = () => 1;');
     assert.deepEqual(
       messages.map((message) => [message.ruleId, message.severity]).sort(),
       [
@@ -130,7 +170,7 @@ for (const configName of configNames) {
   });
 
   test(`[S5] configs.${configName} reports a union of string literals as an error`, async () => {
-    const messages = await consumer.lint('src/domain/parcel.ts', "export type ParcelSize = 'S' | 'M';");
+    const messages = await consumer.lintAsync('src/domain/parcel.ts', "export type ParcelSize = 'S' | 'M';");
     assert.deepEqual(
       messages.map((message) => [message.ruleId, message.severity, message.messageId]),
       [['@kai-tw/prefer-enum', 2, 'stringUnion']],
@@ -138,7 +178,7 @@ for (const configName of configNames) {
   });
 
   test(`[S6] configs.${configName} reports a class with only static members as an error`, async () => {
-    const messages = await consumer.lint(
+    const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       'export class Lantern { static total(): number { return 0; } }',
     );
@@ -149,7 +189,7 @@ for (const configName of configNames) {
   });
 
   test(`[S6] configs.${configName} reports a static-only class that has a private constructor`, async () => {
-    const messages = await consumer.lint(
+    const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       [
         'export class Lantern {',
@@ -165,7 +205,7 @@ for (const configName of configNames) {
   });
 
   test(`configs.${configName} reports a named arrow function inside a class method as an error`, async () => {
-    const messages = await consumer.lint(
+    const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       [
         'export class Lantern {',
@@ -183,7 +223,7 @@ for (const configName of configNames) {
   });
 
   test(`configs.${configName} reports an anonymous function expression inside a class method as an error`, async () => {
-    const messages = await consumer.lint(
+    const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       [
         'export class Lantern {',
@@ -201,7 +241,7 @@ for (const configName of configNames) {
   });
 
   test(`configs.${configName} reports a boolean getter that is not named as a question as an error`, async () => {
-    const messages = await consumer.lint(
+    const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       'export class Lantern { get lit(): boolean { return true; } }',
     );
@@ -212,7 +252,7 @@ for (const configName of configNames) {
   });
 
   test(`configs.${configName} reports a no-parameter method named as a question as an error`, async () => {
-    const messages = await consumer.lint(
+    const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       'export class Lantern { isLit(): boolean { return true; } }',
     );
@@ -223,7 +263,7 @@ for (const configName of configNames) {
   });
 
   test(`configs.${configName} reports a file that declares two classes as an error`, async () => {
-    const messages = await consumer.lint(
+    const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       [
         'export class Lantern { total(): number { return 1; } }',
@@ -237,7 +277,7 @@ for (const configName of configNames) {
   });
 
   test(`configs.${configName} accepts a file with one class and one enum`, async () => {
-    const messages = await consumer.lint(
+    const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       [
         "export enum Color { Red = 'red', Blue = 'blue' }",
@@ -248,7 +288,7 @@ for (const configName of configNames) {
   });
 
   test(`configs.${configName} reports a let that is never reassigned as an error`, async () => {
-    const messages = await consumer.lint(
+    const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       'export class Lantern { total(): number { let count = 1; return count; } }',
     );
@@ -259,7 +299,7 @@ for (const configName of configNames) {
   });
 
   test(`configs.${configName} accepts a let that is reassigned`, async () => {
-    const messages = await consumer.lint(
+    const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       'export class Lantern { total(): number { let count = 1; count += 1; return count; } }',
     );
@@ -267,7 +307,7 @@ for (const configName of configNames) {
   });
 
   test(`configs.${configName} reports a snake_case variable and a lowercase type as errors`, async () => {
-    const messages = await consumer.lint(
+    const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       [
         'export class Lantern {',
@@ -289,7 +329,7 @@ for (const configName of configNames) {
   });
 
   test(`configs.${configName} accepts an enum member in PascalCase, a function in PascalCase and a key that needs quotes`, async () => {
-    const messages = await consumer.lint(
+    const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       [
         "export enum ParcelStatus { Sent = 'sent', Stowed = 'stowed' }",
@@ -308,7 +348,7 @@ for (const configName of configNames) {
   });
 
   test(`configs.${configName} fixes functions that follow neither function rule, one fix after another`, async () => {
-    const { output, messages } = await consumer.fix(
+    const { output, messages } = await consumer.fixAsync(
       'src/domain/lantern.ts',
       [
         'export class Lantern {',
@@ -334,7 +374,7 @@ for (const configName of configNames) {
   });
 
   test(`configs.${configName} fixes a let that is never reassigned`, async () => {
-    const { output, messages } = await consumer.fix(
+    const { output, messages } = await consumer.fixAsync(
       'src/domain/lantern.ts',
       'export class Lantern { total(): number { let count = 1; return count; } }',
     );
@@ -343,7 +383,7 @@ for (const configName of configNames) {
   });
 
   test(`[S1] configs.${configName} reports nothing on a class whose functions follow the rules`, async () => {
-    const messages = await consumer.lint(
+    const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       [
         "export enum ParcelStatus { Sent = 'sent', Stowed = 'stowed' }",
@@ -356,7 +396,7 @@ for (const configName of configNames) {
         '  }',
         '  get isEmpty(): boolean { return this.items.length === 0; }',
         '  isAtLeast(count: number): boolean { return this.items.length >= count; }',
-        '  async load(): Promise<number[]> {',
+        '  async loadAsync(): Promise<number[]> {',
         '    const doubled = await Promise.all(this.items.map(async (item) => item * 2));',
         '    return doubled;',
         '  }',
@@ -368,7 +408,7 @@ for (const configName of configNames) {
 
   for (const [title, code, ruleId] of reportedCases) {
     test(`configs.${configName} reports ${title} as an error`, async () => {
-      const messages = await consumer.lint('src/domain/lantern.ts', code);
+      const messages = await consumer.lintAsync('src/domain/lantern.ts', code);
       assert.deepEqual(
         messages.map((message) => [message.ruleId, message.severity]),
         [[ruleId, 2]],
@@ -378,12 +418,12 @@ for (const configName of configNames) {
 
   for (const [title, code] of acceptedCases) {
     test(`configs.${configName} accepts ${title}`, async () => {
-      assert.deepEqual(await consumer.lint('src/domain/lantern.ts', code), []);
+      assert.deepEqual(await consumer.lintAsync('src/domain/lantern.ts', code), []);
     });
   }
 
   test(`configs.${configName} reports a comment that names a rule, and warns that ESLint ignores it`, async () => {
-    const messages = await consumer.lint(
+    const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       '// eslint-disable-next-line no-console\nexport class Lantern { run(): void { return; } }',
     );
@@ -398,13 +438,36 @@ for (const configName of configNames) {
   });
 
   test(`configs.${configName} reports a comment that names no rule, and the rule it meant to hide`, async () => {
-    const messages = await consumer.lint(
+    const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       '/* eslint-disable */\nexport class Lantern { total(): number { let count = 1; return count; } }',
     );
     const ruleIds = messages.map((message) => message.ruleId);
     assert.ok(ruleIds.includes('@kai-tw/no-lint-suppression'));
     assert.ok(ruleIds.includes('prefer-const'));
+  });
+}
+
+for (const configName of configNames.filter((name) => name !== 'next')) {
+  const consumer = new ConsumerConfig([configName], []);
+
+  test(`configs.${configName} reports an async function in PascalCase without the suffix Async`, async () => {
+    const messages = await consumer.lintAsync(
+      'src/domain/lantern.ts',
+      'export class Lantern { run() { async function Load() { return 1; } return Load; } }',
+    );
+    assert.deepEqual(
+      messages.map((message) => [message.ruleId, message.severity]),
+      [['@typescript-eslint/naming-convention', 2]],
+    );
+  });
+
+  test(`configs.${configName} accepts an async function in PascalCase that ends in Async`, async () => {
+    const messages = await consumer.lintAsync(
+      'src/domain/lantern.ts',
+      'export class Lantern { run() { async function LoadAsync() { return 1; } return LoadAsync; } }',
+    );
+    assert.deepEqual(messages, []);
   });
 }
 

@@ -36,12 +36,12 @@ const validCases = [
 
 for (const [title, code, count] of invalidCases) {
   test(`reports ${title}`, async () => {
-    await rule.invalid({ code, filename, errors: Array.from({ length: count }, () => thenInAsync) });
+    await rule.invalidAsync({ code, filename, errors: Array.from({ length: count }, () => thenInAsync) });
   });
 }
 
 for (const [title, code] of validCases) {
   test(`does not report ${title}`, async () => {
-    await rule.valid({ code, filename });
+    await rule.validAsync({ code, filename });
   });
 }

@@ -22,7 +22,7 @@ how callers use the code, and **none** means the change is a design choice.
 | Names | [`@kai-tw/require-error-suffix`](docs/rules/require-error-suffix.md) | A class that extends an error class and does not end in `Error`, and a class that ends in `Error` and extends none | suggestion, for a rename that stays in the file |
 | Names | [`@kai-tw/require-listener-name`](docs/rules/require-listener-name.md) | A function of the file that is registered as a listener and is not named `onXxx` | suggestion, for a rename that stays in the file |
 | Names | [`@kai-tw/require-question-getter`](docs/rules/require-question-getter.md) | A boolean getter not named `isXxx`, `canXxx`, `hasXxx` or `wasXxx`, a getter named that way that returns something else, and a no-parameter method named that way | suggestion, for the method |
-| Names | [`@typescript-eslint/naming-convention`](https://typescript-eslint.io/rules/naming-convention/) | Names outside the formats listed under [Naming](#naming) | none, options under [Naming](#naming) |
+| Names | [`@typescript-eslint/naming-convention`](https://typescript-eslint.io/rules/naming-convention/) | Names outside the formats listed under [Naming](#naming), and an async function that does not end in `Async` | none, options under [Naming](#naming) |
 | Control flow | [`complexity`](https://eslint.org/docs/latest/rules/complexity) | A function with more than 8 paths through it | none, `max` is 8 |
 | Control flow | [`no-constant-condition`](https://eslint.org/docs/latest/rules/no-constant-condition) | A condition that never changes, `while (true)` included | none, `checkLoops` is `all` |
 | Control flow | [`no-negated-condition`](https://eslint.org/docs/latest/rules/no-negated-condition) | An `if` with an `else`, or a conditional, that tests a negation | none, default options |
@@ -38,8 +38,9 @@ how callers use the code, and **none** means the change is a design choice.
 | Safe code | [`prefer-const`](https://eslint.org/docs/latest/rules/prefer-const) | A `let` that is never reassigned | fix |
 
 Functions live in class methods. Inside them, a named function is `function Name() {}` or
-`async function Name() {}`, and an anonymous one is `() => {}` or `async () => {}`. A getter
-that answers yes or no is named as a question: `get isEmpty(): boolean`.
+`async function NameAsync() {}`, and an anonymous one is `() => {}` or `async () => {}`. A
+getter that answers yes or no is named as a question: `get isEmpty(): boolean`. A function
+that is `async` ends its name in `Async`: `async loadAsync()`.
 
 ## Install
 
@@ -173,10 +174,23 @@ not listed.
 | Anything not listed | camelCase |
 | Variable | camelCase, UPPER_CASE |
 | Function | camelCase, PascalCase: a React function component, a route handler `GET` |
+| Async function, async method, and a property or variable that holds an async function | the formats of its kind, and the suffix `Async`: `loadAsync`, not `load` |
 | Class, interface, type alias, type parameter | PascalCase |
 | Enum member | PascalCase, because `prefer-enum` asks for enums |
 | Import | camelCase, PascalCase |
 | A name that needs quotes, such as `'Content-Type'` | not checked |
+
+The suffix is asked of what the `async` keyword marks: `async function`, `async` methods and
+generators, and an async arrow function or function expression bound to a name. It is not
+asked of an anonymous callback such as `items.map(async (item) => …)`, nor of a function that
+returns a promise without being `async`, and it is checked after a leading or trailing
+underscore, so `_loadAsync_` passes. `Async` is written in that case: `loadasync` is reported.
+
+`configs.next` asks no suffix of a function that Next names, so that it can keep its name:
+a function in PascalCase, which is a component or a route handler (`async function GET()`,
+`export default async function Page()`), and the exports `generateMetadata` and
+`generateStaticParams`. Every other async function in a Next project, a helper in a page
+included, ends in `Async`. `configs.api` and `configs.browser` have no such exemption.
 
 ## Versions
 

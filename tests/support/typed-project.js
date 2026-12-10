@@ -19,8 +19,8 @@ export class TypedProject {
   }
 
   /** The messages ESLint reports for the code, written to the path inside the project. */
-  async lint(/** @type {string} */ relativePath, /** @type {string} */ code) {
-    const root = await this.createRoot();
+  async lintAsync(/** @type {string} */ relativePath, /** @type {string} */ code) {
+    const root = await this.createRootAsync();
     const filePath = join(root, relativePath);
     await mkdir(dirname(filePath), { recursive: true });
     await writeFile(filePath, code);
@@ -42,14 +42,14 @@ export class TypedProject {
     return result.messages;
   }
 
-  async close() {
+  async closeAsync() {
     if (this.root !== null) {
       await rm(this.root, { recursive: true, force: true });
     }
   }
 
   /** @returns {Promise<string>} */
-  async createRoot() {
+  async createRootAsync() {
     if (this.root !== null) {
       return this.root;
     }

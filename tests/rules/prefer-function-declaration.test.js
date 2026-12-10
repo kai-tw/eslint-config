@@ -201,12 +201,12 @@ const validCases = [
 
 for (const [title, code, errors, output] of invalidCases) {
   test(`reports ${title}${output === null ? ' without a fix' : ' and fixes it'}`, async () => {
-    await rule.invalid({ code, filename, errors, output });
+    await rule.invalidAsync({ code, filename, errors, output });
   });
 }
 
 for (const [title, code] of validCases) {
   test(`does not report ${title}`, async () => {
-    await rule.valid({ code, filename });
+    await rule.validAsync({ code, filename });
   });
 }
