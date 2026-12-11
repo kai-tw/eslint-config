@@ -1,9 +1,10 @@
 # `@kai-tw/no-empty-catch`
 
-Disallows a `catch` block that swallows an error and says nothing about why. An empty
-`catch` hides a failure from the reader and from the program, so the code that follows goes
-on as if nothing had happened. It is the JavaScript form of `empty_catches` in the Dart
-linter, and it allows the same two ways of saying that the error is ignored on purpose.
+Disallows a `catch` that drops the error. An empty `catch` hides a failure from the reader
+and from the program, and so does a `catch` that answers with a default and never looks at
+what went wrong. The error is rethrown, logged, or passed on as a `cause`. It grew from
+`empty_catches` in the Dart linter and takes its two ways of saying that an error is ignored
+on purpose.
 
 Enabled as an error by `configs.next`, `configs.api` and `configs.browser`. It has no
 options. The configs set the core `no-empty` rule to `allowEmptyCatch`, so that it checks
@@ -11,8 +12,15 @@ every other empty block and leaves the `catch` to this rule.
 
 ## What it reports
 
-A `catch` clause whose block holds no statement and no comment, unless its parameter starts
-with an underscore. It reports `catch {}` with no parameter as well.
+- A `catch` clause that never uses its parameter, or that has no parameter. The block may be
+  empty or hold statements: `catch (error) { return null; }` drops the error.
+- A `.catch()` handler, a function written in the call, that never uses its first parameter:
+  `.catch(() => {})` and `.catch((error) => null)`.
+
+Using the parameter is any read of it, in any form: `report(error)`, `throw error`,
+`{ cause: error }`, `error.message`, `error instanceof OutError`. A destructured parameter is
+used when any of its names is read. A `throw new LanternError()` that leaves the error out
+drops it too.
 
 ```ts
 try {
@@ -20,27 +28,43 @@ try {
 } catch (error) {}
 
 try {
-  lantern.light();
-} catch {}
+  return lantern.light();
+} catch {
+  return null;
+}
+
+load().catch(() => {});
 ```
 
 ## What it does not report
 
-- A `catch` with a comment in its block, which gives the reason for ignoring the error.
-- A `catch` whose parameter is named with a leading underscore, such as `_` or `_error`,
-  which says that the error is skipped on purpose.
-- A `catch` with a statement in it, whatever the statement does.
+- A `catch` or a handler that uses the error.
+- A parameter named with a leading underscore, such as `_` or `_error`, which says that the
+  error is skipped on purpose. The block may do anything else.
+- An empty block with a comment in it, which gives the reason for ignoring the error.
+- A `.catch()` that is given a function by name, `.catch(report)`, and a `.then()` with two
+  handlers. The rule reads only a function written in the call.
 
 ```ts
 try {
   lantern.light();
 } catch (error) {
-  // The lantern may already be lit.
+  report(error);
+}
+
+try {
+  return lantern.light();
+} catch (_error) {
+  return null;
 }
 
 try {
   lantern.light();
-} catch (_error) {}
+} catch {
+  // The lantern may already be lit.
+}
+
+load().catch((error) => report(error));
 ```
 
 ## No fix

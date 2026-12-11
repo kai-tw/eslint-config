@@ -7,6 +7,7 @@ import tseslint from 'typescript-eslint';
 // type information to read. `TypedProject` lints them in a project of real files.
 const typeAwareRulesOff = {
   '@typescript-eslint/no-floating-promises': 'off',
+  '@typescript-eslint/no-unsafe-enum-comparison': 'off',
   '@typescript-eslint/prefer-nullish-coalescing': 'off',
   '@typescript-eslint/prefer-optional-chain': 'off',
   '@typescript-eslint/switch-exhaustiveness-check': 'off',

@@ -57,6 +57,21 @@ const reportedCases = [
     'no-useless-catch',
   ],
   [
+    'a catch that answers and never reads the error',
+    'export class Lantern { run(): number { try { return this.run(); } catch (error) { return 0; } } }',
+    '@kai-tw/no-empty-catch',
+  ],
+  [
+    'an empty .catch() handler',
+    'export class Lantern { run(): void { void Promise.resolve(1).catch(() => {}); } }',
+    '@kai-tw/no-empty-catch',
+  ],
+  [
+    'a double assertion through unknown',
+    'export class Lantern { run(value: object): Lantern { return value as unknown as Lantern; } }',
+    '@kai-tw/no-double-assertion',
+  ],
+  [
     'a thrown Error',
     "export class Lantern { run(): void { throw new Error('out'); } }",
     '@kai-tw/no-throw-generic-error',
@@ -136,6 +151,8 @@ const acceptedCases = [
       '}',
     ].join('\n'),
   ],
+  ['a catch that is ignored on purpose, with an underscore', 'export class Lantern { run(): number { try { return this.run(); } catch (_error) { return 0; } } }'],
+  ['a single assertion', 'export class Lantern { run(value: object): Lantern { return value as Lantern; } }'],
   ['an await in an async method', 'export class Lantern { async runAsync(): Promise<void> { await Promise.resolve(1); } }'],
   ['an async method that ends in Async', 'export class Lantern { async loadAsync(): Promise<number> { return 1; } }'],
   ['an async method with underscores around the suffix', 'export class Lantern { async _loadAsync_(): Promise<number> { return 1; } }'],
@@ -385,6 +402,23 @@ for (const configName of configNames) {
     );
     assert.equal(output, 'export class Lantern { total(): number { const count = 1; return count; } }');
     assert.deepEqual(messages, []);
+  });
+
+  test(`configs.${configName} lets a test file keep top-level functions and unawaited node:test calls`, async () => {
+    const messages = await consumer.lintAsync(
+      'test/lantern.test.ts',
+      [
+        "import { test } from 'node:test';",
+        'function build(): number { return 1; }',
+        "test('builds', () => { build(); });",
+      ].join('\n'),
+    );
+    assert.deepEqual(messages, []);
+  });
+
+  test(`configs.${configName} reports a top-level function in a file that is no test`, async () => {
+    const messages = await consumer.lintAsync('src/test-helper/build.ts', 'export function build(): number { return 1; }');
+    assert.deepEqual(messages.map((message) => message.ruleId), ['@kai-tw/no-top-level-function']);
   });
 
   test(`[S1] configs.${configName} reports nothing on a class whose functions follow the rules`, async () => {

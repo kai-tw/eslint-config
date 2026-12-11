@@ -1,5 +1,6 @@
 /** @import { TSESLint } from '@typescript-eslint/utils' */
 import packageJson from '../package.json' with { type: 'json' };
+import noDoubleAssertion from './rules/no-double-assertion.js';
 import noEmptyCatch from './rules/no-empty-catch.js';
 import noGlobalVariable from './rules/no-global-variable.js';
 import noLintSuppression from './rules/no-lint-suppression.js';
@@ -17,6 +18,7 @@ const plugin = {
   meta: { name: packageJson.name, version: packageJson.version },
   // A name is a verb and what it judges: `no-`, `prefer-` or `require-`.
   rules: {
+    'no-double-assertion': noDoubleAssertion,
     'no-empty-catch': noEmptyCatch,
     'no-global-variable': noGlobalVariable,
     'no-lint-suppression': noLintSuppression,
@@ -166,6 +168,8 @@ const baseRules = {
   // Types
   '@kai-tw/prefer-enum': 'error',
   '@typescript-eslint/switch-exhaustiveness-check': 'error',
+  '@typescript-eslint/no-unsafe-enum-comparison': 'error',
+  '@kai-tw/no-double-assertion': 'error',
   // Names
   '@kai-tw/require-error-suffix': 'error',
   '@kai-tw/require-listener-name': 'error',
@@ -192,6 +196,39 @@ const baseRules = {
   'prefer-const': 'error',
 };
 
+// A test file is a script of small helpers that sit beside the tests that use them, and its
+// runner collects the promise of `test()`, so a call that is not awaited is how a test file is
+// written. The calls of `node:test` that return a promise are allowed to go unawaited.
+const testFiles = ['**/test/**', '**/tests/**', '**/*.{test,spec}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}'];
+
+// One object for each config, last in its config, so it replaces the options that an object
+// before it gave for the same files.
+/** @type {Record<string, TSESLint.FlatConfig.Config>} */
+const testFilesConfigs = Object.fromEntries(
+  ['api', 'browser', 'next'].map((configName) => [
+    configName,
+    {
+      name: `@kai-tw/${configName}/tests`,
+      files: testFiles,
+      rules: {
+        '@kai-tw/no-top-level-function': 'off',
+        '@typescript-eslint/no-floating-promises': [
+          'error',
+          {
+            allowForKnownSafeCalls: [
+              {
+                from: 'package',
+                package: 'node:test',
+                name: ['describe', 'it', 'suite', 'test'],
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ]),
+);
+
 // ESLint applies a comment such as `/* eslint-disable */` to every rule, so `no-lint-suppression`
 // would never see it. Ignoring inline config comments closes that gap, and ESLint warns about
 // each comment it ignores.
@@ -206,6 +243,7 @@ Object.assign(plugin.configs, {
       linterOptions,
       rules: baseRules,
     },
+    testFilesConfigs.api,
   ],
   browser: [
     {
@@ -219,6 +257,7 @@ Object.assign(plugin.configs, {
         '@kai-tw/no-global-variable': ['error', { globalObjectWrites: false }],
       },
     },
+    testFilesConfigs.browser,
   ],
   // ESLint replaces a rule's options whole when several objects match one file, so each
   // object after the first states both options, and the widest glob comes first for the
@@ -280,6 +319,7 @@ Object.assign(plugin.configs, {
         '@kai-tw/no-top-level-function': ['error', { allowExports: ['default'], allowComponents: true }],
       },
     },
+    testFilesConfigs.next,
   ],
 });
 
