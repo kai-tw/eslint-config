@@ -5,8 +5,8 @@ a `let` or `var` at the top level of a module, and a property that a program add
 global object. State belongs in a class that callers create with `new`, so each owner holds
 its own copy and the code that uses it receives it through the constructor.
 
-Enabled as an error by `configs.api` and `configs.browser`. `configs.next` does not enable
-it. It has no options.
+Enabled as an error by `configs.next`, `configs.api` and `configs.browser`. It has no
+options.
 
 ## What it reports
 
@@ -64,6 +64,19 @@ The rule reads syntax, so it cannot follow a global object once it has another n
 `const holder = globalThis as unknown as { prisma?: Client }; holder.prisma = client` are not
 reported. It does not report a `const` that holds a mutable object either:
 `const cache = new Map()` is shared state that no top-level `let` declares.
+
+## A global kept on purpose
+
+Some code keeps a global on purpose, such as a database client that a dev server reuses
+across reloads: `globalThis.prisma = client`. Switch the rule off for that file with an
+object placed after the package's configs:
+
+```js
+{
+  files: ['src/lib/db.ts'],
+  rules: { '@kai-tw/no-global-variable': 'off' },
+}
+```
 
 ## No fix
 

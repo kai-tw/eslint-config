@@ -5,8 +5,7 @@ import { ConsumerConfig } from '../support/consumer-config.js';
 const ruleId = '@kai-tw/no-global-variable';
 const lanternFile = 'src/domain/lantern.ts';
 
-// `api` and `browser` forbid global variables; `next` does not take the rule.
-const configsWithRule = ['api', 'browser'];
+const configsWithRule = ['api', 'browser', 'next'];
 
 const moduleLet = [
   'let count = 0;',
@@ -76,10 +75,3 @@ for (const configName of configsWithRule) {
     );
   });
 }
-
-test('configs.next does not turn the rule on', async () => {
-  const consumer = new ConsumerConfig(['next'], []);
-  assert.equal(await consumer.ruleEntryAsync(lanternFile, ruleId), undefined);
-  assert.deepEqual(await consumer.lintAsync(lanternFile, moduleLet), []);
-  assert.deepEqual(await consumer.lintAsync(lanternFile, globalWrite), []);
-});
