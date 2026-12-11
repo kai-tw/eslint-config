@@ -48,7 +48,7 @@ that is `async` ends its name in `Async`: `async loadAsync()`.
 The package is installed from a git tag:
 
 ```sh
-npm install --save-dev github:kai-tw/eslint-config#v0.3.0
+npm install --save-dev github:kai-tw/eslint-config#v0.4.0
 ```
 
 which adds this to `package.json`:
@@ -56,7 +56,7 @@ which adds this to `package.json`:
 ```json
 {
   "devDependencies": {
-    "@kai-tw/eslint-config": "github:kai-tw/eslint-config#v0.3.0"
+    "@kai-tw/eslint-config": "github:kai-tw/eslint-config#v0.4.0"
   }
 }
 ```
