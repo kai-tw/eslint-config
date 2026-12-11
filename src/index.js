@@ -1,5 +1,6 @@
 /** @import { TSESLint } from '@typescript-eslint/utils' */
 import packageJson from '../package.json' with { type: 'json' };
+import noGlobalVariable from './rules/no-global-variable.js';
 import noLintSuppression from './rules/no-lint-suppression.js';
 import noThenInAsync from './rules/no-then-in-async.js';
 import noThrowGenericError from './rules/no-throw-generic-error.js';
@@ -15,6 +16,7 @@ const plugin = {
   meta: { name: packageJson.name, version: packageJson.version },
   // A name is a verb and what it judges: `no-`, `prefer-` or `require-`.
   rules: {
+    'no-global-variable': noGlobalVariable,
     'no-lint-suppression': noLintSuppression,
     'no-then-in-async': noThenInAsync,
     'no-throw-generic-error': noThrowGenericError,
@@ -152,6 +154,7 @@ const nextNamingConventionOptions = [
 /** @type {TSESLint.FlatConfig.Rules} */
 const baseRules = {
   // Structure
+  '@kai-tw/no-global-variable': 'error',
   '@kai-tw/no-top-level-function': 'error',
   '@typescript-eslint/no-extraneous-class': 'error',
   'max-classes-per-file': 'error',
@@ -205,7 +208,12 @@ Object.assign(plugin.configs, {
       name: '@kai-tw/browser',
       plugins: { '@kai-tw': plugin },
       linterOptions,
-      rules: baseRules,
+      // A browser page meets its host through globals: a WebView bridge, an analytics queue, a
+      // debug token, a patch of a built-in. So only the module-level `let` and `var` are checked.
+      rules: {
+        ...baseRules,
+        '@kai-tw/no-global-variable': ['error', { globalObjectWrites: false }],
+      },
     },
   ],
   // ESLint replaces a rule's options whole when several objects match one file, so each

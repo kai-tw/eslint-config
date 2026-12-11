@@ -13,6 +13,7 @@ how callers use the code, and **none** means the change is a design choice.
 | Group | Rule | What it reports | Fix |
 |---|---|---|---|
 | Structure | [`@kai-tw/no-top-level-function`](docs/rules/no-top-level-function.md) | Functions declared at the top level of a module | none |
+| Structure | [`@kai-tw/no-global-variable`](docs/rules/no-global-variable.md) | A module-level `let` or `var`, and a write to a property of `globalThis`, `global`, `window` or `self` | none, `configs.browser` checks only the `let` and `var` |
 | Structure | [`@typescript-eslint/no-extraneous-class`](https://typescript-eslint.io/rules/no-extraneous-class/) | Classes with only static members, only a constructor, or no members | none, default options |
 | Structure | [`max-classes-per-file`](https://eslint.org/docs/latest/rules/max-classes-per-file) | A file that declares more than one class | none, default options |
 | Functions | [`@kai-tw/prefer-function-declaration`](docs/rules/prefer-function-declaration.md) | A named function bound to a variable: `const total = () => 1` | fix |
@@ -47,7 +48,7 @@ that is `async` ends its name in `Async`: `async loadAsync()`.
 The package is installed from a git tag:
 
 ```sh
-npm install --save-dev github:kai-tw/eslint-config#v0.3.0
+npm install --save-dev github:kai-tw/eslint-config#v0.4.0
 ```
 
 which adds this to `package.json`:
@@ -55,7 +56,7 @@ which adds this to `package.json`:
 ```json
 {
   "devDependencies": {
-    "@kai-tw/eslint-config": "github:kai-tw/eslint-config#v0.3.0"
+    "@kai-tw/eslint-config": "github:kai-tw/eslint-config#v0.4.0"
   }
 }
 ```
@@ -103,7 +104,10 @@ would otherwise apply it to that rule as well and hide the report.
 | `configs.api` | An API project |
 | `configs.browser` | A browser project |
 
-`configs.api` and `configs.browser` hold only those rules for now.
+`configs.api` and `configs.browser` hold only those rules for now, and the one difference
+is that `configs.browser` tells `@kai-tw/no-global-variable` not to check writes to the
+global object: a browser page meets its host through globals, such as a WebView bridge or an
+analytics queue.
 
 ```js
 // eslint.config.mjs
