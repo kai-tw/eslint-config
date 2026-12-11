@@ -1,5 +1,6 @@
 /** @import { TSESLint } from '@typescript-eslint/utils' */
 import packageJson from '../package.json' with { type: 'json' };
+import noGlobalVariable from './rules/no-global-variable.js';
 import noLintSuppression from './rules/no-lint-suppression.js';
 import noThenInAsync from './rules/no-then-in-async.js';
 import noThrowGenericError from './rules/no-throw-generic-error.js';
@@ -15,6 +16,7 @@ const plugin = {
   meta: { name: packageJson.name, version: packageJson.version },
   // A name is a verb and what it judges: `no-`, `prefer-` or `require-`.
   rules: {
+    'no-global-variable': noGlobalVariable,
     'no-lint-suppression': noLintSuppression,
     'no-then-in-async': noThenInAsync,
     'no-throw-generic-error': noThrowGenericError,
@@ -185,6 +187,12 @@ const baseRules = {
   'prefer-const': 'error',
 };
 
+// The rules that `api` and `browser` add to the base rules; `next` does not take them.
+/** @type {TSESLint.FlatConfig.Rules} */
+const globalStateRules = {
+  '@kai-tw/no-global-variable': 'error',
+};
+
 // ESLint applies a comment such as `/* eslint-disable */` to every rule, so `no-lint-suppression`
 // would never see it. Ignoring inline config comments closes that gap, and ESLint warns about
 // each comment it ignores.
@@ -197,7 +205,7 @@ Object.assign(plugin.configs, {
       name: '@kai-tw/api',
       plugins: { '@kai-tw': plugin },
       linterOptions,
-      rules: baseRules,
+      rules: { ...baseRules, ...globalStateRules },
     },
   ],
   browser: [
@@ -205,7 +213,7 @@ Object.assign(plugin.configs, {
       name: '@kai-tw/browser',
       plugins: { '@kai-tw': plugin },
       linterOptions,
-      rules: baseRules,
+      rules: { ...baseRules, ...globalStateRules },
     },
   ],
   // ESLint replaces a rule's options whole when several objects match one file, so each

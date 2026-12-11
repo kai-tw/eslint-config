@@ -6,13 +6,15 @@ Kai's shared ESLint rules and configs, for ESLint 9 flat config.
 
 A rule of this package is named for what it does: `no-` forbids a construct, `prefer-` picks
 one form of several that do the same, and `require-` asks for a shape. Every rule is an error
-in `next`, `api` and `browser`. The last column says what `eslint --fix` or the editor can do:
+in `next`, `api` and `browser`, except `no-global-variable`, which `api` and `browser` enable
+and `next` does not. The last column says what `eslint --fix` or the editor can do:
 a **fix** is applied by `--fix`, a **suggestion** is offered in the editor because it changes
 how callers use the code, and **none** means the change is a design choice.
 
 | Group | Rule | What it reports | Fix |
 |---|---|---|---|
 | Structure | [`@kai-tw/no-top-level-function`](docs/rules/no-top-level-function.md) | Functions declared at the top level of a module | none |
+| Structure | [`@kai-tw/no-global-variable`](docs/rules/no-global-variable.md) | A module-level `let` or `var`, and a write to a property of `globalThis`, `global`, `window` or `self` | none, `api` and `browser` only |
 | Structure | [`@typescript-eslint/no-extraneous-class`](https://typescript-eslint.io/rules/no-extraneous-class/) | Classes with only static members, only a constructor, or no members | none, default options |
 | Structure | [`max-classes-per-file`](https://eslint.org/docs/latest/rules/max-classes-per-file) | A file that declares more than one class | none, default options |
 | Functions | [`@kai-tw/prefer-function-declaration`](docs/rules/prefer-function-declaration.md) | A named function bound to a variable: `const total = () => 1` | fix |
@@ -103,7 +105,8 @@ would otherwise apply it to that rule as well and hide the report.
 | `configs.api` | An API project |
 | `configs.browser` | A browser project |
 
-`configs.api` and `configs.browser` hold only those rules for now.
+`configs.api` and `configs.browser` hold those rules and `@kai-tw/no-global-variable`, and
+nothing else for now.
 
 ```js
 // eslint.config.mjs
