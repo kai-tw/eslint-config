@@ -208,23 +208,6 @@ asked of an anonymous callback such as `items.map(async (item) => …)`, nor of 
 returns a promise without being `async`, and it is checked after a leading or trailing
 underscore, so `_loadAsync_` passes. `Async` is written in that case: `loadasync` is reported.
 
-A consumer adds no exception list of its own for names. A field name that an outside API
-fixes, such as Notion's `page_id` or an environment variable `NEXT_PUBLIC_SITE_KEY`, is the
-value of an enum member, and the object takes it as a computed key. A computed key is not a
-name the rule checks, and the enum keeps the outside names in one place, as `prefer-enum`
-asks:
-
-```ts
-export enum NotionField {
-  PageId = 'page_id',
-  PageSize = 'page_size',
-}
-
-const query = { [NotionField.PageId]: id, [NotionField.PageSize]: 50 };
-```
-
-A quoted key that needs no quotes, `{ 'page_id': id }`, is still checked.
-
 `configs.next` asks no suffix of a function that Next names, so that it can keep its name:
 a function in PascalCase, which is a component or a route handler (`async function GET()`,
 `export default async function Page()`), and the exports `generateMetadata` and
