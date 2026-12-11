@@ -59,6 +59,18 @@ const reportedCases = [
     ].join('\n'),
     '@typescript-eslint/switch-exhaustiveness-check',
   ],
+  [
+    'an enum compared with a string literal',
+    [
+      "export enum Color { Red = 'red', Blue = 'blue' }",
+      'export class Lantern {',
+      '  isRed(color: Color): boolean {',
+      "    return color === 'red';",
+      '  }',
+      '}',
+    ].join('\n'),
+    '@typescript-eslint/no-unsafe-enum-comparison',
+  ],
 ];
 
 const followingCode = [

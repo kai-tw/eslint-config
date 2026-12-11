@@ -11,9 +11,12 @@ export default [
   {
     // An ESLint rule names the nodes it visits by their types, such as `MethodDefinition`, and
     // switches over the union of every node type, where only a `default` can cover the rest.
-    files: ['src/rules/**'],
+    // It also compares `node.type` with those names as strings, where the node types are an
+    // enum of the typings.
+    files: ['src/rules/**', 'src/support/**'],
     rules: {
       '@typescript-eslint/naming-convention': 'off',
+      '@typescript-eslint/no-unsafe-enum-comparison': 'off',
       '@typescript-eslint/switch-exhaustiveness-check': [
         'error',
         { considerDefaultExhaustiveForUnions: true },

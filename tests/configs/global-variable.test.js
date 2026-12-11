@@ -104,7 +104,7 @@ test('configs.browser accepts the writes a page makes to meet its host', async (
     '  start(channel: unknown): void {',
     '    window.communicationService = channel;',
     '    window.requestAnimationFrame = (onFrame) => onFrame(0);',
-    '    (window as unknown as Record<string, unknown>)[`ga-disable-ID`] = true;',
+    '    (window as Record<string, unknown>)[`ga-disable-ID`] = true;',
     '  }',
     '}',
   ].join('\n');

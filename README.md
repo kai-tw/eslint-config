@@ -19,6 +19,8 @@ how callers use the code, and **none** means the change is a design choice.
 | Functions | [`@kai-tw/prefer-function-declaration`](docs/rules/prefer-function-declaration.md) | A named function bound to a variable: `const total = () => 1` | fix |
 | Functions | [`@kai-tw/prefer-arrow-function`](docs/rules/prefer-arrow-function.md) | An anonymous `function` expression that an arrow function can replace | fix |
 | Types | [`@kai-tw/prefer-enum`](docs/rules/prefer-enum.md) | Objects and arrays marked `as const`, and unions of string literals | suggestion, for an `as const` object |
+| Types | [`@kai-tw/no-double-assertion`](docs/rules/no-double-assertion.md) | A type assertion through `unknown` or `any`: `value as unknown as T` | none |
+| Types | [`@typescript-eslint/no-unsafe-enum-comparison`](https://typescript-eslint.io/rules/no-unsafe-enum-comparison/) | An enum compared with a string literal or a value of another type | suggestion, needs types |
 | Types | [`@typescript-eslint/switch-exhaustiveness-check`](https://typescript-eslint.io/rules/switch-exhaustiveness-check/) | A `switch` over an enum or a union that leaves a member out | suggestion, needs types |
 | Names | [`@kai-tw/require-error-suffix`](docs/rules/require-error-suffix.md) | A class that extends an error class and does not end in `Error`, and a class that ends in `Error` and extends none | suggestion, for a rename that stays in the file |
 | Names | [`@kai-tw/require-listener-name`](docs/rules/require-listener-name.md) | A function of the file that is registered as a listener and is not named `onXxx` | suggestion, for a rename that stays in the file |
@@ -27,8 +29,9 @@ how callers use the code, and **none** means the change is a design choice.
 | Control flow | [`complexity`](https://eslint.org/docs/latest/rules/complexity) | A function with more than 8 paths through it | none, `max` is 8 |
 | Control flow | [`no-constant-condition`](https://eslint.org/docs/latest/rules/no-constant-condition) | A condition that never changes, `while (true)` included | none, `checkLoops` is `all` |
 | Control flow | [`no-negated-condition`](https://eslint.org/docs/latest/rules/no-negated-condition) | An `if` with an `else`, or a conditional, that tests a negation | none, default options |
+| Errors | [`@kai-tw/no-empty-catch`](docs/rules/no-empty-catch.md) | A `catch` clause or a `.catch()` handler that drops the error: it never uses it, has no parameter named with a leading `_`, and is no empty block with a comment | none |
 | Errors | [`@kai-tw/no-throw-generic-error`](docs/rules/no-throw-generic-error.md) | `throw new Error(…)`, where an error class of the domain is meant | none |
-| Errors | [`no-empty`](https://eslint.org/docs/latest/rules/no-empty) | An empty block, an empty `catch` among them | none, default options |
+| Errors | [`no-empty`](https://eslint.org/docs/latest/rules/no-empty) | An empty block other than a `catch` | none, `allowEmptyCatch` is `true` |
 | Errors | [`no-useless-catch`](https://eslint.org/docs/latest/rules/no-useless-catch) | A `catch` that only rethrows | none, default options |
 | Suppressions | [`@kai-tw/no-lint-suppression`](docs/rules/no-lint-suppression.md) | A comment that switches a rule off: `eslint-disable` | suggestion, removes the comment |
 | Suppressions | [`@typescript-eslint/ban-ts-comment`](https://typescript-eslint.io/rules/ban-ts-comment/) | `@ts-ignore`, `@ts-nocheck` and an `@ts-expect-error` without a description | none, default options |
@@ -48,7 +51,7 @@ that is `async` ends its name in `Async`: `async loadAsync()`.
 The package is installed from a git tag:
 
 ```sh
-npm install --save-dev github:kai-tw/eslint-config#v0.4.0
+npm install --save-dev github:kai-tw/eslint-config#v0.5.0
 ```
 
 which adds this to `package.json`:
@@ -56,7 +59,7 @@ which adds this to `package.json`:
 ```json
 {
   "devDependencies": {
-    "@kai-tw/eslint-config": "github:kai-tw/eslint-config#v0.4.0"
+    "@kai-tw/eslint-config": "github:kai-tw/eslint-config#v0.5.0"
   }
 }
 ```
@@ -125,6 +128,21 @@ export default [
 ];
 ```
 
+### Test files
+
+Each config ends with one object for test files, `@kai-tw/<config>/tests`, that applies to
+`**/test/**`, `**/tests/**` and `**/*.{test,spec}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}`. A test
+file keeps small helpers beside the tests that use them, and the runner collects the promise
+of `test()`, so there:
+
+- `@kai-tw/no-top-level-function` is off;
+- `@typescript-eslint/no-floating-promises` lets `test`, `describe`, `it` and `suite` of
+  `node:test` go unawaited, and reports every other floating promise as before.
+
+A consumer needs no object of its own for this. One that sets these two rules for the same
+files must state the options of `no-floating-promises` whole, as ESLint takes them from the
+last object that matches.
+
 ### `configs.next`
 
 On top of those rules, it gives `@kai-tw/no-top-level-function` the exemptions that
@@ -157,14 +175,14 @@ export default [
   },
   ...kaiTw.configs.next,
   {
-    files: ['test/**'],
-    rules: { '@kai-tw/no-top-level-function': 'off' },
+    files: ['src/lib/db.ts'],
+    rules: { '@kai-tw/no-global-variable': 'off' },
   },
 ];
 ```
 
-An object placed after the package's configs, like the test zone above, changes a rule for
-the files it names.
+An object placed after the package's configs, like the one above, changes a rule for the
+files it names.
 
 ## Naming
 
