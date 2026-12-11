@@ -27,8 +27,9 @@ how callers use the code, and **none** means the change is a design choice.
 | Control flow | [`complexity`](https://eslint.org/docs/latest/rules/complexity) | A function with more than 8 paths through it | none, `max` is 8 |
 | Control flow | [`no-constant-condition`](https://eslint.org/docs/latest/rules/no-constant-condition) | A condition that never changes, `while (true)` included | none, `checkLoops` is `all` |
 | Control flow | [`no-negated-condition`](https://eslint.org/docs/latest/rules/no-negated-condition) | An `if` with an `else`, or a conditional, that tests a negation | none, default options |
+| Errors | [`@kai-tw/no-empty-catch`](docs/rules/no-empty-catch.md) | A `catch` with an empty block, no comment in it, and a parameter not named with a leading `_` | none |
 | Errors | [`@kai-tw/no-throw-generic-error`](docs/rules/no-throw-generic-error.md) | `throw new Error(…)`, where an error class of the domain is meant | none |
-| Errors | [`no-empty`](https://eslint.org/docs/latest/rules/no-empty) | An empty block, an empty `catch` among them | none, default options |
+| Errors | [`no-empty`](https://eslint.org/docs/latest/rules/no-empty) | An empty block other than a `catch` | none, `allowEmptyCatch` is `true` |
 | Errors | [`no-useless-catch`](https://eslint.org/docs/latest/rules/no-useless-catch) | A `catch` that only rethrows | none, default options |
 | Suppressions | [`@kai-tw/no-lint-suppression`](docs/rules/no-lint-suppression.md) | A comment that switches a rule off: `eslint-disable` | suggestion, removes the comment |
 | Suppressions | [`@typescript-eslint/ban-ts-comment`](https://typescript-eslint.io/rules/ban-ts-comment/) | `@ts-ignore`, `@ts-nocheck` and an `@ts-expect-error` without a description | none, default options |

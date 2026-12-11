@@ -44,6 +44,11 @@ const reportedCases = [
   [
     'an empty catch block',
     'export class Lantern { run(): void { try { this.run(); } catch { } } }',
+    '@kai-tw/no-empty-catch',
+  ],
+  [
+    'an empty block that is not a catch',
+    'export class Lantern { run(value: number): void { if (value > 0) { } } }',
     'no-empty',
   ],
   [

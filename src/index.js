@@ -1,5 +1,6 @@
 /** @import { TSESLint } from '@typescript-eslint/utils' */
 import packageJson from '../package.json' with { type: 'json' };
+import noEmptyCatch from './rules/no-empty-catch.js';
 import noGlobalVariable from './rules/no-global-variable.js';
 import noLintSuppression from './rules/no-lint-suppression.js';
 import noThenInAsync from './rules/no-then-in-async.js';
@@ -16,6 +17,7 @@ const plugin = {
   meta: { name: packageJson.name, version: packageJson.version },
   // A name is a verb and what it judges: `no-`, `prefer-` or `require-`.
   rules: {
+    'no-empty-catch': noEmptyCatch,
     'no-global-variable': noGlobalVariable,
     'no-lint-suppression': noLintSuppression,
     'no-then-in-async': noThenInAsync,
@@ -174,8 +176,10 @@ const baseRules = {
   'no-constant-condition': ['error', { checkLoops: 'all' }],
   'no-negated-condition': 'error',
   // Errors
+  '@kai-tw/no-empty-catch': 'error',
   '@kai-tw/no-throw-generic-error': 'error',
-  'no-empty': 'error',
+  // An empty catch is left to `no-empty-catch`, which also accepts a `_` parameter.
+  'no-empty': ['error', { allowEmptyCatch: true }],
   'no-useless-catch': 'error',
   // Suppressions
   '@kai-tw/no-lint-suppression': 'error',
