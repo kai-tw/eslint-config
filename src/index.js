@@ -208,7 +208,12 @@ Object.assign(plugin.configs, {
       name: '@kai-tw/browser',
       plugins: { '@kai-tw': plugin },
       linterOptions,
-      rules: baseRules,
+      // A browser page meets its host through globals: a WebView bridge, an analytics queue, a
+      // debug token, a patch of a built-in. So only the module-level `let` and `var` are checked.
+      rules: {
+        ...baseRules,
+        '@kai-tw/no-global-variable': ['error', { globalObjectWrites: false }],
+      },
     },
   ],
   // ESLint replaces a rule's options whole when several objects match one file, so each

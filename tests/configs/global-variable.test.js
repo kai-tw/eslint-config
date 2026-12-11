@@ -6,6 +6,8 @@ const ruleId = '@kai-tw/no-global-variable';
 const lanternFile = 'src/domain/lantern.ts';
 
 const configsWithRule = ['api', 'browser', 'next'];
+// `browser` does not check a write to the global object: a page meets its host through globals.
+const configsCheckingWrites = ['api', 'next'];
 
 const moduleLet = [
   'let count = 0;',
@@ -38,14 +40,6 @@ for (const configName of configsWithRule) {
     );
   });
 
-  test(`configs.${configName} reports a write to a property of globalThis as an error`, async () => {
-    const messages = await consumer.lintAsync(lanternFile, globalWrite);
-    assert.deepEqual(
-      messages.map((message) => [message.ruleId, message.severity, message.messageId]),
-      [[ruleId, 2, 'globalObjectWrite']],
-    );
-  });
-
   test(`configs.${configName} reports the rule in a .js file without naming files`, async () => {
     const messages = await consumer.lintAsync('src/domain/lantern.js', moduleLet);
     assert.deepEqual(
@@ -75,3 +69,53 @@ for (const configName of configsWithRule) {
     );
   });
 }
+
+for (const configName of configsCheckingWrites) {
+  const consumer = new ConsumerConfig([configName], []);
+
+  test(`configs.${configName} reports a write to a property of globalThis as an error`, async () => {
+    const messages = await consumer.lintAsync(lanternFile, globalWrite);
+    assert.deepEqual(
+      messages.map((message) => [message.ruleId, message.severity, message.messageId]),
+      [[ruleId, 2, 'globalObjectWrite']],
+    );
+  });
+
+  test(`configs.${configName} reports a write to window of a name the host reads`, async () => {
+    const messages = await consumer.lintAsync(lanternFile, 'window.communicationService = channel;');
+    assert.deepEqual(
+      messages.map((message) => message.messageId),
+      ['globalObjectWrite'],
+    );
+  });
+}
+
+test('configs.browser passes the option that turns the check of writes off', async () => {
+  const consumer = new ConsumerConfig(['browser'], []);
+  const [severity, options] = await consumer.ruleEntryAsync(lanternFile, ruleId);
+  assert.equal(severity, 2);
+  assert.deepEqual(options, { globalObjectWrites: false });
+});
+
+test('configs.browser accepts the writes a page makes to meet its host', async () => {
+  const consumer = new ConsumerConfig(['browser'], []);
+  const code = [
+    'export class Container {',
+    '  start(channel: unknown): void {',
+    '    window.communicationService = channel;',
+    '    window.requestAnimationFrame = (onFrame) => onFrame(0);',
+    '    (window as unknown as Record<string, unknown>)[`ga-disable-ID`] = true;',
+    '  }',
+    '}',
+  ].join('\n');
+  assert.deepEqual(await consumer.lintAsync(lanternFile, code), []);
+});
+
+test('configs.browser still reports a module-level let', async () => {
+  const consumer = new ConsumerConfig(['browser'], []);
+  const messages = await consumer.lintAsync(lanternFile, moduleLet);
+  assert.deepEqual(
+    messages.map((message) => [message.ruleId, message.messageId]),
+    [[ruleId, 'moduleVariable']],
+  );
+});

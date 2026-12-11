@@ -2,6 +2,11 @@
 
 /** @typedef {'moduleVariable' | 'globalObjectWrite'} NoGlobalVariableMessageId */
 
+/**
+ * @typedef {object} NoGlobalVariableOptions
+ * @property {boolean} [globalObjectWrites] whether a write to a property of the global object is reported; `true` when left out
+ */
+
 // The names under which code reaches the global object: `globalThis` everywhere, `global` in
 // Node, `window` and `self` in a browser.
 const globalObjectNames = new Set(['globalThis', 'global', 'window', 'self']);
@@ -11,7 +16,7 @@ const definingMethods = new Set(['assign', 'defineProperty', 'defineProperties']
 const platformPropertyName = /^(?:location|on[a-z]+)$/;
 
 class GlobalVariableReporter {
-  /** @param {Readonly<TSESLint.RuleContext<NoGlobalVariableMessageId, []>>} context */
+  /** @param {Readonly<TSESLint.RuleContext<NoGlobalVariableMessageId, [NoGlobalVariableOptions?]>>} context */
   constructor(context) {
     this.context = context;
     this.sourceCode = context.sourceCode;
@@ -178,7 +183,7 @@ class GlobalVariableReporter {
   }
 }
 
-/** @type {TSESLint.RuleModule<NoGlobalVariableMessageId, []>} */
+/** @type {TSESLint.RuleModule<NoGlobalVariableMessageId, [NoGlobalVariableOptions?]>} */
 export default {
   meta: {
     type: 'suggestion',
@@ -186,7 +191,13 @@ export default {
       description: 'Disallow module-level let and var, and writes to a property of the global object',
       url: 'https://github.com/kai-tw/eslint-config/blob/main/docs/rules/no-global-variable.md',
     },
-    schema: [],
+    schema: [
+      {
+        type: 'object',
+        properties: { globalObjectWrites: { type: 'boolean' } },
+        additionalProperties: false,
+      },
+    ],
     messages: {
       moduleVariable:
         'Module-level `{{kind}} {{names}}` is state shared by everything that imports this module. Keep it in a class that callers create with `new`, or use `const` for a value that never changes.',
@@ -196,8 +207,16 @@ export default {
   },
   create(context) {
     const reporter = new GlobalVariableReporter(context);
-    return {
+    const [options] = context.options;
+    /** @type {TSESLint.RuleListener} */
+    const moduleVisitors = {
       'Program:exit': (node) => reporter.reportModuleVariables(node),
+    };
+    if (options?.globalObjectWrites === false) {
+      return moduleVisitors;
+    }
+    return {
+      ...moduleVisitors,
       AssignmentExpression: (node) => reporter.reportMemberWrite(node.left),
       UpdateExpression: (node) => reporter.reportMemberWrite(node.argument),
       CallExpression: (node) => reporter.reportDefinition(node),

@@ -5,8 +5,8 @@ a `let` or `var` at the top level of a module, and a property that a program add
 global object. State belongs in a class that callers create with `new`, so each owner holds
 its own copy and the code that uses it receives it through the constructor.
 
-Enabled as an error by `configs.next`, `configs.api` and `configs.browser`. It has no
-options.
+Enabled as an error by `configs.next`, `configs.api` and `configs.browser`. `configs.browser`
+sets `globalObjectWrites` to `false`, so it checks the module-level `let` and `var` only.
 
 ## What it reports
 
@@ -64,6 +64,27 @@ The rule reads syntax, so it cannot follow a global object once it has another n
 `const holder = globalThis as unknown as { prisma?: Client }; holder.prisma = client` are not
 reported. It does not report a `const` that holds a mutable object either:
 `const cache = new Map()` is shared state that no top-level `let` declares.
+
+## Options
+
+The option may be left out. Left out, the rule reports both forms.
+
+```json
+{ "globalObjectWrites": false }
+```
+
+### `globalObjectWrites`
+
+When `false`, a write to a property of the global object is not reported, and a module-level
+`let` or `var` still is. `configs.browser` sets it, because a browser page meets its host
+through globals that it must write: a WebView bridge such as `window.communicationService`,
+an analytics queue, a debug token like `FIREBASE_APPCHECK_DEBUG_TOKEN`, a patch of a built-in
+like `window.requestAnimationFrame`. Each of these is a contract with something outside the
+program, and not a state that the program keeps by accident.
+
+When several config objects set this rule for one file, ESLint takes the options of the last
+one and drops the others. An object that turns the rule on again for a narrower set of files
+must therefore state the option too.
 
 ## A global kept on purpose
 

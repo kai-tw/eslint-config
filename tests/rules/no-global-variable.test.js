@@ -106,3 +106,36 @@ test('reports the line of each declarator', async () => {
     ],
   });
 });
+
+const withoutWrites = [{ globalObjectWrites: false }];
+
+/** @type {[string, string][]} title, code */
+const writeCodes = [
+  ['an assignment to a property of window', 'window.communicationService = channel;'],
+  ['an assignment through as', '(globalThis as any).prisma = client;'],
+  ['an increment', 'globalThis.count++;'],
+  ['Object.assign on globalThis', 'Object.assign(globalThis, { count: 1 });'],
+];
+
+for (const [title, code] of writeCodes) {
+  test(`with globalObjectWrites false, does not report ${title}`, async () => {
+    await rule.validAsync({ code, filename, options: withoutWrites });
+  });
+
+  test(`with globalObjectWrites true, reports ${title}`, async () => {
+    await rule.invalidAsync({ code, filename, options: [{ globalObjectWrites: true }], errors: [globalObjectWrite] });
+  });
+}
+
+test('with globalObjectWrites false, still reports a module-level let', async () => {
+  await rule.invalidAsync({ code: 'let count = 0;', filename, options: withoutWrites, errors: [moduleVariable] });
+});
+
+test('with globalObjectWrites false, still reports a module-level var and not a write beside it', async () => {
+  await rule.invalidAsync({
+    code: 'var count = 0;\nwindow.total = count;',
+    filename,
+    options: withoutWrites,
+    errors: [moduleVariable],
+  });
+});
