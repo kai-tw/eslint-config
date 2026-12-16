@@ -7,6 +7,7 @@ const lanternFile = 'src/domain/lantern.ts';
 
 const configsWithRule = ['api', 'browser', 'next'];
 // `browser` does not check a write to the global object: a page meets its host through globals.
+// `next` checks every global object but `window`, which only a browser has.
 const configsCheckingWrites = ['api', 'next'];
 
 const moduleLet = [
@@ -81,14 +82,36 @@ for (const configName of configsCheckingWrites) {
     );
   });
 
-  test(`configs.${configName} reports a write to window of a name the host reads`, async () => {
-    const messages = await consumer.lintAsync(lanternFile, 'window.communicationService = channel;');
-    assert.deepEqual(
-      messages.map((message) => message.messageId),
-      ['globalObjectWrite'],
-    );
-  });
 }
+
+test('configs.api reports a write to window of a name the host reads', async () => {
+  const consumer = new ConsumerConfig(['api'], []);
+  const messages = await consumer.lintAsync(lanternFile, 'window.communicationService = channel;');
+  assert.deepEqual(
+    messages.map((message) => message.messageId),
+    ['globalObjectWrite'],
+  );
+});
+
+test('configs.next passes the option that allows writes to window', async () => {
+  const consumer = new ConsumerConfig(['next'], []);
+  const [severity, options] = await consumer.ruleEntryAsync(lanternFile, ruleId);
+  assert.equal(severity, 2);
+  assert.deepEqual(options, { allowedGlobalObjects: ['window'] });
+});
+
+test('configs.next accepts the writes an analytics tag reads from window', async () => {
+  const consumer = new ConsumerConfig(['next'], []);
+  const code = [
+    'export class Tracker {',
+    '  start(): void {',
+    '    window.dataLayer = window.dataLayer ?? [];',
+    "    (window as Record<string, unknown>)['ga-disable-ID'] = true;",
+    '  }',
+    '}',
+  ].join('\n');
+  assert.deepEqual(await consumer.lintAsync('src/components/tracker.tsx', code), []);
+});
 
 test('configs.browser passes the option that turns the check of writes off', async () => {
   const consumer = new ConsumerConfig(['browser'], []);

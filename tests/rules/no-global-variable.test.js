@@ -127,6 +127,40 @@ for (const [title, code] of writeCodes) {
   });
 }
 
+const windowAllowed = [{ allowedGlobalObjects: ['window'] }];
+
+/** @type {[string, string][]} title, code */
+const windowWriteCodes = [
+  ['an assignment to a property of window', 'window.dataLayer = [];'],
+  ['a computed assignment through as', "(window as Record<string, unknown>)['ga-disable-ID'] = true;"],
+  ['a logical assignment', 'window.dataLayer ??= [];'],
+  ['Object.assign on window', 'Object.assign(window, { dataLayer: [] });'],
+];
+
+for (const [title, code] of windowWriteCodes) {
+  test(`with allowedGlobalObjects window, does not report ${title}`, async () => {
+    await rule.validAsync({ code, filename, options: windowAllowed });
+  });
+}
+
+/** @type {[string, string][]} title, code */
+const otherGlobalWriteCodes = [
+  ['an assignment to a property of globalThis', 'globalThis.count = 1;'],
+  ['an assignment to a property of global', 'global.count = 1;'],
+  ['an assignment to a property of self', 'self.count = 1;'],
+  ['Object.assign on globalThis', 'Object.assign(globalThis, { count: 1 });'],
+];
+
+for (const [title, code] of otherGlobalWriteCodes) {
+  test(`with allowedGlobalObjects window, still reports ${title}`, async () => {
+    await rule.invalidAsync({ code, filename, options: windowAllowed, errors: [globalObjectWrite] });
+  });
+}
+
+test('with allowedGlobalObjects window, still reports a module-level let', async () => {
+  await rule.invalidAsync({ code: 'let count = 0;', filename, options: windowAllowed, errors: [moduleVariable] });
+});
+
 test('with globalObjectWrites false, still reports a module-level let', async () => {
   await rule.invalidAsync({ code: 'let count = 0;', filename, options: withoutWrites, errors: [moduleVariable] });
 });

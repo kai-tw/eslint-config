@@ -7,6 +7,7 @@ its own copy and the code that uses it receives it through the constructor.
 
 Enabled as an error by `configs.next`, `configs.api` and `configs.browser`. `configs.browser`
 sets `globalObjectWrites` to `false`, so it checks the module-level `let` and `var` only.
+`configs.next` sets `allowedGlobalObjects` to `["window"]`, so it reports no write to `window`.
 
 ## What it reports
 
@@ -67,10 +68,10 @@ reported. It does not report a `const` that holds a mutable object either:
 
 ## Options
 
-The option may be left out. Left out, the rule reports both forms.
+The options may be left out. Left out, the rule reports both forms.
 
 ```json
-{ "globalObjectWrites": false }
+{ "globalObjectWrites": false, "allowedGlobalObjects": ["window"] }
 ```
 
 ### `globalObjectWrites`
@@ -81,6 +82,19 @@ through globals that it must write: a WebView bridge such as `window.communicati
 an analytics queue, a debug token like `FIREBASE_APPCHECK_DEBUG_TOKEN`, a patch of a built-in
 like `window.requestAnimationFrame`. Each of these is a contract with something outside the
 program, and not a state that the program keeps by accident.
+
+### `allowedGlobalObjects`
+
+The names of the global object, from `globalThis`, `global`, `window` and `self`, whose writes
+are not reported; a write through any other name still is. `configs.next` sets `["window"]`.
+`window` exists only in the browser, where a third-party script reads what the page writes
+to it: the queue `window.dataLayer` of an analytics tag, or a flag such as
+`window['ga-disable-ID']`. Code in a Next app can also run on the server, where a write through
+`globalThis` or `global` is state shared by every request, so those are still reported.
+
+```ts
+window.dataLayer = window.dataLayer ?? [];
+```
 
 When several config objects set this rule for one file, ESLint takes the options of the last
 one and drops the others. An object that turns the rule on again for a narrower set of files
