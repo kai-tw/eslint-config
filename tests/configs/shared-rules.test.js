@@ -28,9 +28,36 @@ class SourceText {
 
 const source = new SourceText();
 
+// The rules the configs turn on as warnings. Every other rule is an error.
+const warningRules = new Set([
+  '@kai-tw/no-top-level-function',
+  '@typescript-eslint/no-extraneous-class',
+  'max-classes-per-file',
+  '@kai-tw/prefer-arrow-function',
+  '@kai-tw/prefer-function-declaration',
+  '@kai-tw/prefer-enum',
+  '@kai-tw/require-error-suffix',
+  '@kai-tw/require-listener-name',
+  '@kai-tw/require-question-getter',
+  '@typescript-eslint/naming-convention',
+  'complexity',
+  'no-negated-condition',
+  '@kai-tw/no-multi-document-jsdoc',
+  '@typescript-eslint/prefer-nullish-coalescing',
+  '@typescript-eslint/prefer-optional-chain',
+]);
+
+/**
+ * The severity ESLint reports for a rule of the configs: 1 for a warning, 2 for an error.
+ * @param {string} ruleId
+ */
+function findSeverity(ruleId) {
+  return warningRules.has(ruleId) ? 1 : 2;
+}
+
 /** @type {[string, string, string][]} title, code, the one rule that reports it */
 const reportedCases = [
-  ['a method of complexity 9', source.methodWithBranches(8), 'complexity'],
+  ['a method of complexity 16', source.methodWithBranches(15), 'complexity'],
   [
     'a while (true) loop',
     'export class Lantern { run(): void { while (true) { break; } } }',
@@ -152,7 +179,7 @@ const reportedCases = [
 
 /** @type {[string, string][]} title, code */
 const acceptedCases = [
-  ['a method of complexity 8', source.methodWithBranches(7)],
+  ['a method of complexity 15', source.methodWithBranches(14)],
   ['a catch block that handles the error', 'export class Lantern { run(): void { try { this.run(); } catch (error) { this.report(error); } } report(error: unknown): void { return; } }'],
   ['a thrown error class of the domain', "import { LanternOutError } from './lantern-out-error.js';\nexport class Lantern { run(): void { throw new LanternOutError('out'); } }"],
   [
@@ -185,14 +212,14 @@ const acceptedCases = [
 for (const configName of configNames) {
   const consumer = new ConsumerConfig([configName], []);
 
-  test(`[S2] configs.${configName} reports a top-level function in a .ts file as an error`, async () => {
+  test(`[S2] configs.${configName} reports a top-level function in a .ts file as a warning`, async () => {
     const messages = await consumer.lintAsync(
       'src/domain/total.ts',
       'export function total() { return 1; }',
     );
     assert.deepEqual(
       messages.map((message) => [message.ruleId, message.severity, message.line]),
-      [['@kai-tw/no-top-level-function', 2, 1]],
+      [['@kai-tw/no-top-level-function', 1, 1]],
     );
   });
 
@@ -201,28 +228,28 @@ for (const configName of configNames) {
     assert.deepEqual(
       messages.map((message) => [message.ruleId, message.severity]).sort(),
       [
-        ['@kai-tw/no-top-level-function', 2],
-        ['@kai-tw/prefer-function-declaration', 2],
+        ['@kai-tw/no-top-level-function', 1],
+        ['@kai-tw/prefer-function-declaration', 1],
       ],
     );
   });
 
-  test(`[S5] configs.${configName} reports a union of string literals as an error`, async () => {
+  test(`[S5] configs.${configName} reports a union of string literals as a warning`, async () => {
     const messages = await consumer.lintAsync('src/domain/parcel.ts', "export type ParcelSize = 'S' | 'M';");
     assert.deepEqual(
       messages.map((message) => [message.ruleId, message.severity, message.messageId]),
-      [['@kai-tw/prefer-enum', 2, 'stringUnion']],
+      [['@kai-tw/prefer-enum', 1, 'stringUnion']],
     );
   });
 
-  test(`[S6] configs.${configName} reports a class with only static members as an error`, async () => {
+  test(`[S6] configs.${configName} reports a class with only static members as a warning`, async () => {
     const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       'export class Lantern { static total(): number { return 0; } }',
     );
     assert.deepEqual(
       messages.map((message) => [message.ruleId, message.severity]),
-      [['@typescript-eslint/no-extraneous-class', 2]],
+      [['@typescript-eslint/no-extraneous-class', 1]],
     );
   });
 
@@ -238,11 +265,11 @@ for (const configName of configNames) {
     );
     assert.deepEqual(
       messages.map((message) => [message.ruleId, message.severity]),
-      [['@typescript-eslint/no-extraneous-class', 2]],
+      [['@typescript-eslint/no-extraneous-class', 1]],
     );
   });
 
-  test(`configs.${configName} reports a named arrow function inside a class method as an error`, async () => {
+  test(`configs.${configName} reports a named arrow function inside a class method as a warning`, async () => {
     const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       [
@@ -256,11 +283,11 @@ for (const configName of configNames) {
     );
     assert.deepEqual(
       messages.map((message) => [message.ruleId, message.severity, message.messageId, message.line]),
-      [['@kai-tw/prefer-function-declaration', 2, 'namedFunction', 3]],
+      [['@kai-tw/prefer-function-declaration', 1, 'namedFunction', 3]],
     );
   });
 
-  test(`configs.${configName} reports an anonymous function expression inside a class method as an error`, async () => {
+  test(`configs.${configName} reports an anonymous function expression inside a class method as a warning`, async () => {
     const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       [
@@ -274,33 +301,33 @@ for (const configName of configNames) {
     );
     assert.deepEqual(
       messages.map((message) => [message.ruleId, message.severity, message.messageId, message.line]),
-      [['@kai-tw/prefer-arrow-function', 2, 'anonymousFunction', 4]],
+      [['@kai-tw/prefer-arrow-function', 1, 'anonymousFunction', 4]],
     );
   });
 
-  test(`configs.${configName} reports a boolean getter that is not named as a question as an error`, async () => {
+  test(`configs.${configName} reports a boolean getter that is not named as a question as a warning`, async () => {
     const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       'export class Lantern { get lit(): boolean { return true; } }',
     );
     assert.deepEqual(
       messages.map((message) => [message.ruleId, message.severity, message.messageId]),
-      [['@kai-tw/require-question-getter', 2, 'notQuestion']],
+      [['@kai-tw/require-question-getter', 1, 'notQuestion']],
     );
   });
 
-  test(`configs.${configName} reports a no-parameter method named as a question as an error`, async () => {
+  test(`configs.${configName} reports a no-parameter method named as a question as a warning`, async () => {
     const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       'export class Lantern { isLit(): boolean { return true; } }',
     );
     assert.deepEqual(
       messages.map((message) => [message.ruleId, message.severity, message.messageId]),
-      [['@kai-tw/require-question-getter', 2, 'shouldBeGetter']],
+      [['@kai-tw/require-question-getter', 1, 'shouldBeGetter']],
     );
   });
 
-  test(`configs.${configName} reports a file that declares two classes as an error`, async () => {
+  test(`configs.${configName} reports a file that declares two classes as a warning`, async () => {
     const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       [
@@ -310,7 +337,7 @@ for (const configName of configNames) {
     );
     assert.deepEqual(
       messages.map((message) => [message.ruleId, message.severity]),
-      [['max-classes-per-file', 2]],
+      [['max-classes-per-file', 1]],
     );
   });
 
@@ -344,7 +371,7 @@ for (const configName of configNames) {
     assert.deepEqual(messages, []);
   });
 
-  test(`configs.${configName} reports a snake_case variable and a lowercase type as errors`, async () => {
+  test(`configs.${configName} reports a snake_case variable and a lowercase type as warnings`, async () => {
     const messages = await consumer.lintAsync(
       'src/domain/lantern.ts',
       [
@@ -360,8 +387,8 @@ for (const configName of configNames) {
     assert.deepEqual(
       messages.map((message) => [message.ruleId, message.severity, message.line]),
       [
-        ['@typescript-eslint/naming-convention', 2, 3],
-        ['@typescript-eslint/naming-convention', 2, 7],
+        ['@typescript-eslint/naming-convention', 1, 3],
+        ['@typescript-eslint/naming-convention', 1, 7],
       ],
     );
   });
@@ -462,14 +489,34 @@ for (const configName of configNames) {
   });
 
   for (const [title, code, ruleId] of reportedCases) {
-    test(`configs.${configName} reports ${title} as an error`, async () => {
+    const level = findSeverity(ruleId) === 1 ? 'a warning' : 'an error';
+    test(`configs.${configName} reports ${title} as ${level}`, async () => {
       const messages = await consumer.lintAsync('src/domain/lantern.ts', code);
       assert.deepEqual(
         messages.map((message) => [message.ruleId, message.severity]),
-        [[ruleId, 2]],
+        [[ruleId, findSeverity(ruleId)]],
       );
     });
   }
+
+  test(`configs.${configName} reports a method of complexity 26 as a warning and an error`, async () => {
+    const messages = await consumer.lintAsync('src/domain/lantern.ts', source.methodWithBranches(25));
+    assert.deepEqual(
+      messages.map((message) => [message.ruleId, message.severity]).sort(),
+      [
+        ['@kai-tw/no-high-complexity', 2],
+        ['complexity', 1],
+      ],
+    );
+  });
+
+  test(`configs.${configName} reports a method of complexity 25 only as a warning`, async () => {
+    const messages = await consumer.lintAsync('src/domain/lantern.ts', source.methodWithBranches(24));
+    assert.deepEqual(
+      messages.map((message) => [message.ruleId, message.severity]),
+      [['complexity', 1]],
+    );
+  });
 
   for (const [title, code] of acceptedCases) {
     test(`configs.${configName} accepts ${title}`, async () => {
@@ -513,7 +560,7 @@ for (const configName of configNames.filter((name) => name !== 'next')) {
     );
     assert.deepEqual(
       messages.map((message) => [message.ruleId, message.severity]),
-      [['@typescript-eslint/naming-convention', 2]],
+      [['@typescript-eslint/naming-convention', 1]],
     );
   });
 

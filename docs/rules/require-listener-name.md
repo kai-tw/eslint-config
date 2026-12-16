@@ -5,7 +5,7 @@ Names a function that is registered as a listener after the event it handles: `o
 the call that removes it, so its name says what it is. It is the JavaScript form of
 `listener_naming` in the `dart_lints` package.
 
-Enabled as an error by `configs.next`, `configs.api` and `configs.browser`.
+Enabled as a warning by `configs.next`, `configs.api` and `configs.browser`.
 
 ## What it reports
 

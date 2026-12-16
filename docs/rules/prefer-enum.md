@@ -4,7 +4,7 @@ Requires an `enum` for a finite set of values, in place of an object or array ma
 `as const` or a union of string literals. An enum gives the set one name that every use
 site refers to.
 
-Enabled as an error by `configs.next`, `configs.api` and `configs.browser`. It has no
+Enabled as a warning by `configs.next`, `configs.api` and `configs.browser`. It has no
 options.
 
 ## What it reports

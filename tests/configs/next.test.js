@@ -42,7 +42,7 @@ const exemptionCases = [
 for (const [id, filePath, expected] of exemptionCases) {
   test(`[${id}] configs.next gives ${filePath} both options of its file convention`, async () => {
     const [severity, options] = await nextConsumer.ruleEntryAsync(filePath, ruleId);
-    assert.equal(severity, 2);
+    assert.equal(severity, 1);
     assert.deepEqual(
       { allowExports: [...options.allowExports].sort(), allowComponents: options.allowComponents },
       { allowExports: [...expected.allowExports].sort(), allowComponents: expected.allowComponents },
@@ -52,7 +52,7 @@ for (const [id, filePath, expected] of exemptionCases) {
 
 test('[S2] configs.next exempts nothing in a plain .ts file', async () => {
   const [severity, options] = await nextConsumer.ruleEntryAsync('src/domain/total.ts', ruleId);
-  assert.equal(severity, 2);
+  assert.equal(severity, 1);
   assert.notEqual(options?.allowComponents, true);
   assert.deepEqual(options?.allowExports ?? [], []);
 });
@@ -287,7 +287,7 @@ for (const [title, filePath, code] of asyncNextNamesWithoutExemption) {
     const messages = await nextConsumer.lintAsync(filePath, code);
     assert.deepEqual(
       messages.map((message) => [message.ruleId, message.severity]),
-      [[namingRuleId, 2]],
+      [[namingRuleId, 1]],
     );
   });
 }

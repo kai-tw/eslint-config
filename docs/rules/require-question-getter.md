@@ -5,7 +5,7 @@ boolean starts its name with a question word, and a name that starts with a ques
 belongs to a getter that answers with a boolean. It is the TypeScript form of
 `bool_getter_naming` in the `dart_lints` package.
 
-Enabled as an error by `configs.next`, `configs.api` and `configs.browser`.
+Enabled as a warning by `configs.next`, `configs.api` and `configs.browser`.
 
 ## What it reports
 

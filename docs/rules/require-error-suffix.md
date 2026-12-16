@@ -5,7 +5,7 @@ name in `Error`, and a class whose name ends in `Error` extends an error class. 
 knows from a name what `catch` will hand them. It is the JavaScript form of the `Error` half
 of `failure_type_naming` in the `dart_lints` package.
 
-Enabled as an error by `configs.next`, `configs.api` and `configs.browser`. It has no
+Enabled as a warning by `configs.next`, `configs.api` and `configs.browser`. It has no
 options.
 
 ## What it reports

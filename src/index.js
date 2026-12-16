@@ -1,5 +1,6 @@
 /** @import { TSESLint } from '@typescript-eslint/utils' */
 import packageJson from '../package.json' with { type: 'json' };
+import noHighComplexity from './rules/no-high-complexity.js';
 import noDoubleAssertion from './rules/no-double-assertion.js';
 import noEmptyCatch from './rules/no-empty-catch.js';
 import noGlobalVariable from './rules/no-global-variable.js';
@@ -22,6 +23,7 @@ const plugin = {
   rules: {
     'no-double-assertion': noDoubleAssertion,
     'no-empty-catch': noEmptyCatch,
+    'no-high-complexity': noHighComplexity,
     'no-global-variable': noGlobalVariable,
     'no-lint-suppression': noLintSuppression,
     'no-multi-document-jsdoc': noMultiDocumentJsdoc,
@@ -165,32 +167,36 @@ const nextNamingConventionOptions = [
 ];
 
 // A project uses the one config for its kind, so each config starts from these rules,
-// grouped by what they govern.
+// grouped by what they govern. A rule that catches a defect is an error; one whose subject is
+// a judgment call, a name or a shape, is a warning, raised in review without failing the run.
 /** @type {TSESLint.FlatConfig.Rules} */
 const baseRules = {
   // Structure
   '@kai-tw/no-global-variable': 'error',
-  '@kai-tw/no-top-level-function': 'error',
-  '@typescript-eslint/no-extraneous-class': 'error',
-  'max-classes-per-file': 'error',
+  '@kai-tw/no-top-level-function': 'warn',
+  '@typescript-eslint/no-extraneous-class': 'warn',
+  'max-classes-per-file': 'warn',
   // Functions
-  '@kai-tw/prefer-arrow-function': 'error',
-  '@kai-tw/prefer-function-declaration': 'error',
+  '@kai-tw/prefer-arrow-function': 'warn',
+  '@kai-tw/prefer-function-declaration': 'warn',
   // Types
-  '@kai-tw/prefer-enum': 'error',
+  '@kai-tw/prefer-enum': 'warn',
   '@typescript-eslint/switch-exhaustiveness-check': 'error',
   '@typescript-eslint/no-unsafe-enum-comparison': 'error',
   '@kai-tw/no-double-assertion': 'error',
   '@kai-tw/no-returned-non-null-assertion': 'error',
   // Names
-  '@kai-tw/require-error-suffix': 'error',
-  '@kai-tw/require-listener-name': 'error',
-  '@kai-tw/require-question-getter': 'error',
-  '@typescript-eslint/naming-convention': ['error', ...namingConventionOptions],
+  '@kai-tw/require-error-suffix': 'warn',
+  '@kai-tw/require-listener-name': 'warn',
+  '@kai-tw/require-question-getter': 'warn',
+  '@typescript-eslint/naming-convention': ['warn', ...namingConventionOptions],
   // Control flow
-  complexity: ['error', { max: 8 }],
+  // Two lines: past 15 a function is marked for review, past 25 it fails. One rule takes one
+  // severity, so the error line is the same rule under a second name.
+  complexity: ['warn', { max: 15 }],
+  '@kai-tw/no-high-complexity': ['error', { max: 25 }],
   'no-constant-condition': ['error', { checkLoops: 'all' }],
-  'no-negated-condition': 'error',
+  'no-negated-condition': 'warn',
   // Errors
   '@kai-tw/no-empty-catch': 'error',
   '@kai-tw/no-throw-generic-error': 'error',
@@ -201,12 +207,12 @@ const baseRules = {
   '@kai-tw/no-lint-suppression': 'error',
   '@typescript-eslint/ban-ts-comment': 'error',
   // Comments
-  '@kai-tw/no-multi-document-jsdoc': 'error',
+  '@kai-tw/no-multi-document-jsdoc': 'warn',
   // Safe code. The rules that read types need type information from the consumer's parser.
   '@kai-tw/no-then-in-async': 'error',
   '@typescript-eslint/no-floating-promises': 'error',
-  '@typescript-eslint/prefer-nullish-coalescing': 'error',
-  '@typescript-eslint/prefer-optional-chain': 'error',
+  '@typescript-eslint/prefer-nullish-coalescing': 'warn',
+  '@typescript-eslint/prefer-optional-chain': 'warn',
   'prefer-const': 'error',
 };
 
@@ -287,14 +293,14 @@ Object.assign(plugin.configs, {
       rules: {
         ...baseRules,
         '@kai-tw/no-global-variable': ['error', { allowedGlobalObjects: ['window'] }],
-        '@typescript-eslint/naming-convention': ['error', ...nextNamingConventionOptions],
+        '@typescript-eslint/naming-convention': ['warn', ...nextNamingConventionOptions],
       },
     },
     {
       name: '@kai-tw/next/components',
       files: ['**/*.{tsx,jsx}'],
       rules: {
-        '@kai-tw/no-top-level-function': ['error', { allowExports: [], allowComponents: true }],
+        '@kai-tw/no-top-level-function': ['warn', { allowExports: [], allowComponents: true }],
       },
     },
     {
@@ -302,7 +308,7 @@ Object.assign(plugin.configs, {
       files: ['**/app/**/{page,layout}.{tsx,jsx,ts,js}'],
       rules: {
         '@kai-tw/no-top-level-function': [
-          'error',
+          'warn',
           {
             allowExports: ['default', 'generateMetadata', 'generateStaticParams'],
             allowComponents: true,
@@ -315,7 +321,7 @@ Object.assign(plugin.configs, {
       files: ['**/app/**/route.{ts,js}'],
       rules: {
         '@kai-tw/no-top-level-function': [
-          'error',
+          'warn',
           { allowExports: ['GET', 'POST', 'generateStaticParams'], allowComponents: false },
         ],
       },
@@ -325,7 +331,7 @@ Object.assign(plugin.configs, {
       files: ['**/app/**/{robots,sitemap}.{ts,js}'],
       rules: {
         '@kai-tw/no-top-level-function': [
-          'error',
+          'warn',
           { allowExports: ['default'], allowComponents: false },
         ],
       },
@@ -334,7 +340,7 @@ Object.assign(plugin.configs, {
       name: '@kai-tw/next/opengraph-images',
       files: ['**/app/**/opengraph-image.{tsx,jsx,ts,js}'],
       rules: {
-        '@kai-tw/no-top-level-function': ['error', { allowExports: ['default'], allowComponents: true }],
+        '@kai-tw/no-top-level-function': ['warn', { allowExports: ['default'], allowComponents: true }],
       },
     },
     testFilesConfigs.next,

@@ -4,7 +4,7 @@ Requires an anonymous function to be written as an arrow function: `() => {}`, o
 `async () => {}` for an `async` one. A named function is a different case, and
 `@kai-tw/prefer-function-declaration` asks for a `function` declaration there.
 
-Enabled as an error by `configs.next`, `configs.api` and `configs.browser`. It has no
+Enabled as a warning by `configs.next`, `configs.api` and `configs.browser`. It has no
 options.
 
 ## What it reports

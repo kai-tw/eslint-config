@@ -3,7 +3,7 @@
 Disallows functions declared at the top level of a module. Behaviour belongs on a class
 that callers create with `new`, so its dependencies arrive through the constructor.
 
-Enabled as an error by `configs.next`, `configs.api` and `configs.browser`.
+Enabled as a warning by `configs.next`, `configs.api` and `configs.browser`.
 
 ## What it reports
 
