@@ -267,8 +267,12 @@ Object.assign(plugin.configs, {
       name: '@kai-tw/next',
       plugins: { '@kai-tw': plugin },
       linterOptions,
+      // `window` exists only in the browser, where a third-party script such as an analytics tag
+      // reads what the page writes to it: `window.dataLayer`. `globalThis` and `global` reach the
+      // server too, so a write through them is still reported.
       rules: {
         ...baseRules,
+        '@kai-tw/no-global-variable': ['error', { allowedGlobalObjects: ['window'] }],
         '@typescript-eslint/naming-convention': ['error', ...nextNamingConventionOptions],
       },
     },

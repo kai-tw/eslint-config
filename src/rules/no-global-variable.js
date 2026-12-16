@@ -5,6 +5,7 @@
 /**
  * @typedef {object} NoGlobalVariableOptions
  * @property {boolean} [globalObjectWrites] whether a write to a property of the global object is reported; `true` when left out
+ * @property {string[]} [allowedGlobalObjects] the names of the global object, such as `window`, whose writes are not reported
  */
 
 // The names under which code reaches the global object: `globalThis` everywhere, `global` in
@@ -20,6 +21,7 @@ class GlobalVariableReporter {
   constructor(context) {
     this.context = context;
     this.sourceCode = context.sourceCode;
+    this.allowedGlobalObjects = new Set(context.options[0]?.allowedGlobalObjects ?? []);
   }
 
   /**
@@ -47,7 +49,7 @@ class GlobalVariableReporter {
    * @param {TSESTree.Node} target
    */
   reportMemberWrite(target) {
-    if (target.type !== 'MemberExpression' || this.globalObjectNameOf(target.object) === null) {
+    if (target.type !== 'MemberExpression' || this.reportedGlobalObjectNameOf(target.object) === null) {
       return;
     }
     const property = this.propertyNameOf(target);
@@ -72,7 +74,7 @@ class GlobalVariableReporter {
     if (method === null || first === undefined) {
       return;
     }
-    const objectName = this.globalObjectNameOf(first);
+    const objectName = this.reportedGlobalObjectNameOf(first);
     if (objectName !== null) {
       this.context.report({
         node: call,
@@ -126,6 +128,16 @@ class GlobalVariableReporter {
       return null;
     }
     return definingMethods.has(callee.property.name) ? callee.property.name : null;
+  }
+
+  /**
+   * The name of the global object a node stands for, null when `allowedGlobalObjects` names it.
+   * @param {TSESTree.Node} node
+   * @returns {string | null}
+   */
+  reportedGlobalObjectNameOf(node) {
+    const name = this.globalObjectNameOf(node);
+    return name !== null && this.allowedGlobalObjects.has(name) ? null : name;
   }
 
   /**
@@ -194,7 +206,14 @@ export default {
     schema: [
       {
         type: 'object',
-        properties: { globalObjectWrites: { type: 'boolean' } },
+        properties: {
+          globalObjectWrites: { type: 'boolean' },
+          allowedGlobalObjects: {
+            type: 'array',
+            items: { type: 'string', enum: [...globalObjectNames] },
+            uniqueItems: true,
+          },
+        },
         additionalProperties: false,
       },
     ],
