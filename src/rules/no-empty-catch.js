@@ -4,20 +4,21 @@
 
 /** @typedef {TSESTree.FunctionExpression | TSESTree.ArrowFunctionExpression} HandlerFunction */
 
+/**
+ * A catch drops the error when it does nothing: its block is empty, or it only gives back
+ * `undefined`. Logging the error or answering with a value is doing something.
+ */
 class DroppedErrorReporter {
   /** @param {Readonly<TSESLint.RuleContext<NoEmptyCatchMessageId, []>>} context */
   constructor(context) {
     this.context = context;
-    this.sourceCode = context.sourceCode;
   }
 
   /** @param {TSESTree.CatchClause} clause */
   reportClause(clause) {
-    const parameters = clause.param === null ? [] : [clause.param];
-    if (this.isHandled(clause.body, parameters, this.sourceCode.getDeclaredVariables(clause))) {
-      return;
+    if (this.isNoOp(clause.body)) {
+      this.context.report({ node: clause, messageId: 'droppedError' });
     }
-    this.context.report({ node: clause, messageId: 'droppedError' });
   }
 
   /**
@@ -26,14 +27,9 @@ class DroppedErrorReporter {
    */
   reportRejectionHandler(call) {
     const handler = this.handlerOf(call);
-    if (handler === null) {
-      return;
+    if (handler !== null && this.isNoOp(handler.body)) {
+      this.context.report({ node: handler, messageId: 'droppedRejection' });
     }
-    const variables = this.sourceCode.getDeclaredVariables(handler);
-    if (this.isHandled(handler.body, handler.params.slice(0, 1), variables)) {
-      return;
-    }
-    this.context.report({ node: handler, messageId: 'droppedRejection' });
   }
 
   /**
@@ -58,52 +54,27 @@ class DroppedErrorReporter {
   }
 
   /**
-   * The error is not dropped when the block uses it, when the parameter is named with a
-   * leading underscore to say it is ignored on purpose, or when an empty block gives a reason
-   * in a comment.
+   * An empty block, a block of one `return` that gives back `undefined`, or an arrow
+   * function's body that is `undefined`.
    * @param {TSESTree.BlockStatement | TSESTree.Expression} body
-   * @param {TSESTree.Node[]} parameters
-   * @param {readonly TSESLint.Scope.Variable[]} variables
    */
-  isHandled(body, parameters, variables) {
+  isNoOp(body) {
+    if (body.type !== 'BlockStatement') {
+      return this.isUndefined(body);
+    }
+    const [only] = body.body;
     return (
-      this.isUsed(variables, parameters) ||
-      this.isIgnoredParameter(parameters[0]) ||
-      this.isExplainedEmptyBlock(body)
+      only === undefined ||
+      (body.body.length === 1 && only.type === 'ReturnStatement' && this.isUndefined(only.argument))
     );
   }
 
-  /**
-   * @param {readonly TSESLint.Scope.Variable[]} variables
-   * @param {TSESTree.Node[]} parameters
-   */
-  isUsed(variables, parameters) {
-    return variables.some(
-      (variable) =>
-        variable.references.length > 0 &&
-        variable.defs.some((definition) => parameters.some((node) => this.contains(node, definition.name))),
-    );
-  }
-
-  /**
-   * @param {TSESTree.Node} outer
-   * @param {TSESTree.Node} inner
-   */
-  contains(outer, inner) {
-    return outer.range[0] <= inner.range[0] && inner.range[1] <= outer.range[1];
-  }
-
-  /** @param {TSESTree.Node | undefined} parameter */
-  isIgnoredParameter(parameter) {
-    return parameter?.type === 'Identifier' && parameter.name.startsWith('_');
-  }
-
-  /** @param {TSESTree.Node} body */
-  isExplainedEmptyBlock(body) {
+  /** @param {TSESTree.Expression | null} expression */
+  isUndefined(expression) {
     return (
-      body.type === 'BlockStatement' &&
-      body.body.length === 0 &&
-      this.sourceCode.getCommentsInside(body).length > 0
+      expression === null ||
+      (expression.type === 'Identifier' && expression.name === 'undefined') ||
+      (expression.type === 'UnaryExpression' && expression.operator === 'void')
     );
   }
 }
@@ -113,15 +84,15 @@ export default {
   meta: {
     type: 'suggestion',
     docs: {
-      description: 'Disallow a catch that drops the error: an empty block, or one that never uses it',
+      description: 'Disallow a catch that does nothing: an empty block, or one that only gives back `undefined`',
       url: 'https://github.com/kai-tw/eslint-config/blob/main/docs/rules/no-empty-catch.md',
     },
     schema: [],
     messages: {
       droppedError:
-        'A `catch` must not drop the error. Rethrow it, log it, or pass it on as a `cause`. To ignore it on purpose, name the parameter with a leading underscore, as `catch (_error)`, or give the reason in a comment in an empty block.',
+        'A `catch` must not drop the error. Log it, rethrow it, or answer with a value the caller can act on.',
       droppedRejection:
-        'A `.catch()` handler must not drop the rejection. Rethrow it, log it, or pass it on as a `cause`. To ignore it on purpose, name the parameter with a leading underscore, as `(_error) => …`, or give the reason in a comment in an empty block.',
+        'A `.catch()` handler must not drop the rejection. Log it, rethrow it, or answer with a value the caller can act on.',
     },
   },
   create(context) {

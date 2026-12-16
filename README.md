@@ -20,21 +20,23 @@ how callers use the code, and **none** means the change is a design choice.
 | Functions | [`@kai-tw/prefer-arrow-function`](docs/rules/prefer-arrow-function.md) | An anonymous `function` expression that an arrow function can replace | fix |
 | Types | [`@kai-tw/prefer-enum`](docs/rules/prefer-enum.md) | Objects and arrays marked `as const`, and unions of string literals | suggestion, for an `as const` object |
 | Types | [`@kai-tw/no-double-assertion`](docs/rules/no-double-assertion.md) | A type assertion through `unknown` or `any`: `value as unknown as T` | none |
+| Types | [`@kai-tw/no-returned-non-null-assertion`](docs/rules/no-returned-non-null-assertion.md) | A returned value with a non-null assertion: `return lantern.wick!` | none |
 | Types | [`@typescript-eslint/no-unsafe-enum-comparison`](https://typescript-eslint.io/rules/no-unsafe-enum-comparison/) | An enum compared with a string literal or a value of another type | suggestion, needs types |
 | Types | [`@typescript-eslint/switch-exhaustiveness-check`](https://typescript-eslint.io/rules/switch-exhaustiveness-check/) | A `switch` over an enum or a union that leaves a member out | suggestion, needs types |
 | Names | [`@kai-tw/require-error-suffix`](docs/rules/require-error-suffix.md) | A class that extends an error class and does not end in `Error`, and a class that ends in `Error` and extends none | suggestion, for a rename that stays in the file |
 | Names | [`@kai-tw/require-listener-name`](docs/rules/require-listener-name.md) | A function of the file that is registered as a listener and is not named `onXxx` | suggestion, for a rename that stays in the file |
 | Names | [`@kai-tw/require-question-getter`](docs/rules/require-question-getter.md) | A boolean getter not named `isXxx`, `canXxx`, `hasXxx` or `wasXxx`, a getter named that way that returns something else, and a no-parameter method named that way | suggestion, for the method |
-| Names | [`@typescript-eslint/naming-convention`](https://typescript-eslint.io/rules/naming-convention/) | Names outside the formats listed under [Naming](#naming), and an async function that does not end in `Async` | none, options under [Naming](#naming) |
+| Names | [`@typescript-eslint/naming-convention`](https://typescript-eslint.io/rules/naming-convention/) | Names outside the formats listed under [Naming](#naming), an async function that does not end in `Async`, and a type name that ends in `Manager`, `Helper`, `Util` or `Utils` | none, options under [Naming](#naming) |
 | Control flow | [`complexity`](https://eslint.org/docs/latest/rules/complexity) | A function with more than 8 paths through it | none, `max` is 8 |
 | Control flow | [`no-constant-condition`](https://eslint.org/docs/latest/rules/no-constant-condition) | A condition that never changes, `while (true)` included | none, `checkLoops` is `all` |
 | Control flow | [`no-negated-condition`](https://eslint.org/docs/latest/rules/no-negated-condition) | An `if` with an `else`, or a conditional, that tests a negation | none, default options |
-| Errors | [`@kai-tw/no-empty-catch`](docs/rules/no-empty-catch.md) | A `catch` clause or a `.catch()` handler that drops the error: it never uses it, has no parameter named with a leading `_`, and is no empty block with a comment | none |
+| Errors | [`@kai-tw/no-empty-catch`](docs/rules/no-empty-catch.md) | A `catch` clause or a `.catch()` handler that does nothing: an empty block, or one that only gives back `undefined`, as `.catch((_error) => undefined)` | none |
 | Errors | [`@kai-tw/no-throw-generic-error`](docs/rules/no-throw-generic-error.md) | `throw new Error(…)`, where an error class of the domain is meant | none |
 | Errors | [`no-empty`](https://eslint.org/docs/latest/rules/no-empty) | An empty block other than a `catch` | none, `allowEmptyCatch` is `true` |
 | Errors | [`no-useless-catch`](https://eslint.org/docs/latest/rules/no-useless-catch) | A `catch` that only rethrows | none, default options |
 | Suppressions | [`@kai-tw/no-lint-suppression`](docs/rules/no-lint-suppression.md) | A comment that switches a rule off: `eslint-disable` | suggestion, removes the comment |
 | Suppressions | [`@typescript-eslint/ban-ts-comment`](https://typescript-eslint.io/rules/ban-ts-comment/) | `@ts-ignore`, `@ts-nocheck` and an `@ts-expect-error` without a description | none, default options |
+| Comments | [`@kai-tw/no-multi-document-jsdoc`](docs/rules/no-multi-document-jsdoc.md) | A JSDoc comment with a Markdown heading, `##` or deeper | none |
 | Safe code | [`@kai-tw/no-then-in-async`](docs/rules/no-then-in-async.md) | A `.then()` in an `async` function, where `await` is meant | none |
 | Safe code | [`@typescript-eslint/no-floating-promises`](https://typescript-eslint.io/rules/no-floating-promises/) | A promise that nothing awaits or handles | suggestion, needs types |
 | Safe code | [`@typescript-eslint/prefer-nullish-coalescing`](https://typescript-eslint.io/rules/prefer-nullish-coalescing/) | `\|\|` on a value that can be `null` or `undefined`, where `??` is meant | suggestion, needs types |
@@ -51,7 +53,7 @@ that is `async` ends its name in `Async`: `async loadAsync()`.
 The package is installed from a git tag:
 
 ```sh
-npm install --save-dev github:kai-tw/eslint-config#v0.5.0
+npm install --save-dev github:kai-tw/eslint-config#v0.6.0
 ```
 
 which adds this to `package.json`:
@@ -59,7 +61,7 @@ which adds this to `package.json`:
 ```json
 {
   "devDependencies": {
-    "@kai-tw/eslint-config": "github:kai-tw/eslint-config#v0.5.0"
+    "@kai-tw/eslint-config": "github:kai-tw/eslint-config#v0.6.0"
   }
 }
 ```
@@ -197,7 +199,7 @@ not listed.
 | Variable | camelCase, UPPER_CASE |
 | Function | camelCase, PascalCase: a React function component, a route handler `GET` |
 | Async function, async method, and a property or variable that holds an async function | the formats of its kind, and the suffix `Async`: `loadAsync`, not `load` |
-| Class, interface, type alias, type parameter | PascalCase |
+| Class, interface, type alias, type parameter | PascalCase, not ending in `Manager`, `Helper`, `Util` or `Utils`: `TaskManagerPage` passes, `SessionManager` does not |
 | Enum member | PascalCase, because `prefer-enum` asks for enums |
 | Import | camelCase, PascalCase |
 | A name that needs quotes, such as `'Content-Type'` | not checked |
