@@ -57,9 +57,24 @@ const reportedCases = [
     'no-useless-catch',
   ],
   [
-    'a catch that answers and never reads the error',
-    'export class Lantern { run(): number { try { return this.run(); } catch (error) { return 0; } } }',
+    'a catch that only returns',
+    'export class Lantern { run(): void { try { this.run(); } catch (error) { return; } } }',
     '@kai-tw/no-empty-catch',
+  ],
+  [
+    'a returned non-null assertion',
+    'export class Lantern { wick?: string; read(): string { return this.wick!; } }',
+    '@kai-tw/no-returned-non-null-assertion',
+  ],
+  [
+    'a JSDoc with a heading',
+    '/**\n * Lights.\n *\n * ## Retries\n */\nexport class Lantern { run(): void { return; } }',
+    '@kai-tw/no-multi-document-jsdoc',
+  ],
+  [
+    'a class named for no kind of thing',
+    'export class SessionManager { run(): void { return; } }',
+    '@typescript-eslint/naming-convention',
   ],
   [
     'an empty .catch() handler',
@@ -151,7 +166,8 @@ const acceptedCases = [
       '}',
     ].join('\n'),
   ],
-  ['a catch that is ignored on purpose, with an underscore', 'export class Lantern { run(): number { try { return this.run(); } catch (_error) { return 0; } } }'],
+  ['a catch that answers with a value', 'export class Lantern { run(): number { try { return this.run(); } catch { return 0; } } }'],
+  ['a type name whose vague word is not its last', 'export class TaskManagerPage { run(): void { return; } }'],
   ['a single assertion', 'export class Lantern { run(value: object): Lantern { return value as Lantern; } }'],
   ['an await in an async method', 'export class Lantern { async runAsync(): Promise<void> { await Promise.resolve(1); } }'],
   ['an async method that ends in Async', 'export class Lantern { async loadAsync(): Promise<number> { return 1; } }'],

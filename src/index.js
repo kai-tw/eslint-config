@@ -4,6 +4,8 @@ import noDoubleAssertion from './rules/no-double-assertion.js';
 import noEmptyCatch from './rules/no-empty-catch.js';
 import noGlobalVariable from './rules/no-global-variable.js';
 import noLintSuppression from './rules/no-lint-suppression.js';
+import noMultiDocumentJsdoc from './rules/no-multi-document-jsdoc.js';
+import noReturnedNonNullAssertion from './rules/no-returned-non-null-assertion.js';
 import noThenInAsync from './rules/no-then-in-async.js';
 import noThrowGenericError from './rules/no-throw-generic-error.js';
 import noTopLevelFunction from './rules/no-top-level-function.js';
@@ -22,6 +24,8 @@ const plugin = {
     'no-empty-catch': noEmptyCatch,
     'no-global-variable': noGlobalVariable,
     'no-lint-suppression': noLintSuppression,
+    'no-multi-document-jsdoc': noMultiDocumentJsdoc,
+    'no-returned-non-null-assertion': noReturnedNonNullAssertion,
     'no-then-in-async': noThenInAsync,
     'no-throw-generic-error': noThrowGenericError,
     'no-top-level-function': noTopLevelFunction,
@@ -45,13 +49,16 @@ const plugin = {
  * @property {string} [trailingUnderscore]
  * @property {string[]} [suffix]
  * @property {{ regex: string, match: boolean }} [filter]
+ * @property {{ regex: string, match: boolean }} [custom]
  */
 
 // The default options of @typescript-eslint/naming-convention, changed where they clash with
 // the rules of this package or with names that cannot be camelCase:
 // - an enum member is PascalCase, as `prefer-enum` asks for enums;
 // - a function may be PascalCase, for a React function component or a route handler `GET`;
-// - a name that needs quotes, such as the header 'Content-Type', is not checked.
+// - a name that needs quotes, such as the header 'Content-Type', is not checked;
+// - a type name does not end in `Manager`, `Helper`, `Util` or `Utils`, which name no kind of
+//   thing: `TaskManagerPage` is a page, `SessionManager` could be anything.
 /** @type {NamingOption[]} */
 const baseNamingOptions = [
   {
@@ -73,7 +80,11 @@ const baseNamingOptions = [
     leadingUnderscore: 'allow',
     trailingUnderscore: 'allow',
   },
-  { selector: 'typeLike', format: ['PascalCase'] },
+  {
+    selector: 'typeLike',
+    format: ['PascalCase'],
+    custom: { regex: '(?:Manager|Helper|Utils?)$', match: false },
+  },
   { selector: 'enumMember', format: ['PascalCase'] },
   {
     selector: [
@@ -170,6 +181,7 @@ const baseRules = {
   '@typescript-eslint/switch-exhaustiveness-check': 'error',
   '@typescript-eslint/no-unsafe-enum-comparison': 'error',
   '@kai-tw/no-double-assertion': 'error',
+  '@kai-tw/no-returned-non-null-assertion': 'error',
   // Names
   '@kai-tw/require-error-suffix': 'error',
   '@kai-tw/require-listener-name': 'error',
@@ -182,12 +194,14 @@ const baseRules = {
   // Errors
   '@kai-tw/no-empty-catch': 'error',
   '@kai-tw/no-throw-generic-error': 'error',
-  // An empty catch is left to `no-empty-catch`, which also accepts a `_` parameter.
+  // An empty catch is left to `no-empty-catch`.
   'no-empty': ['error', { allowEmptyCatch: true }],
   'no-useless-catch': 'error',
   // Suppressions
   '@kai-tw/no-lint-suppression': 'error',
   '@typescript-eslint/ban-ts-comment': 'error',
+  // Comments
+  '@kai-tw/no-multi-document-jsdoc': 'error',
   // Safe code. The rules that read types need type information from the consumer's parser.
   '@kai-tw/no-then-in-async': 'error',
   '@typescript-eslint/no-floating-promises': 'error',
