@@ -99,9 +99,11 @@ for (const configName of configNames) {
       const project = new TypedProject(configName);
       t.after(() => project.closeAsync());
       const messages = await project.lintAsync(lanternFile, code);
+      // The two `prefer-` rules pick a form and are warnings; the others catch defects.
+      const severity = ruleId.includes('/prefer-') ? 1 : 2;
       assert.deepEqual(
         messages.map((message) => [message.ruleId, message.severity]),
-        [[ruleId, 2]],
+        [[ruleId, severity]],
       );
     });
   }

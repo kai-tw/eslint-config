@@ -5,43 +5,46 @@ Kai's shared ESLint rules and configs, for ESLint 9 flat config.
 ## Rules
 
 A rule of this package is named for what it does: `no-` forbids a construct, `prefer-` picks
-one form of several that do the same, and `require-` asks for a shape. Every rule is an error
-in `next`, `api` and `browser`. The last column says what `eslint --fix` or the editor can do:
+one form of several that do the same, and `require-` asks for a shape. A rule that catches a
+defect is an error in `next`, `api` and `browser`; one whose subject is a judgment call, such as
+a name or a shape, is a warning, which is shown without failing the run, so a project's lint
+command must not pass `--max-warnings 0`. The last column says what `eslint --fix` or the editor can do:
 a **fix** is applied by `--fix`, a **suggestion** is offered in the editor because it changes
 how callers use the code, and **none** means the change is a design choice.
 
-| Group | Rule | What it reports | Fix |
-|---|---|---|---|
-| Structure | [`@kai-tw/no-top-level-function`](docs/rules/no-top-level-function.md) | Functions declared at the top level of a module | none |
-| Structure | [`@kai-tw/no-global-variable`](docs/rules/no-global-variable.md) | A module-level `let` or `var`, and a write to a property of `globalThis`, `global`, `window` or `self` | none, `configs.browser` checks only the `let` and `var`, `configs.next` allows writes to `window` |
-| Structure | [`@typescript-eslint/no-extraneous-class`](https://typescript-eslint.io/rules/no-extraneous-class/) | Classes with only static members, only a constructor, or no members | none, default options |
-| Structure | [`max-classes-per-file`](https://eslint.org/docs/latest/rules/max-classes-per-file) | A file that declares more than one class | none, default options |
-| Functions | [`@kai-tw/prefer-function-declaration`](docs/rules/prefer-function-declaration.md) | A named function bound to a variable: `const total = () => 1` | fix |
-| Functions | [`@kai-tw/prefer-arrow-function`](docs/rules/prefer-arrow-function.md) | An anonymous `function` expression that an arrow function can replace | fix |
-| Types | [`@kai-tw/prefer-enum`](docs/rules/prefer-enum.md) | Objects and arrays marked `as const`, and unions of string literals | suggestion, for an `as const` object |
-| Types | [`@kai-tw/no-double-assertion`](docs/rules/no-double-assertion.md) | A type assertion through `unknown` or `any`: `value as unknown as T` | none |
-| Types | [`@kai-tw/no-returned-non-null-assertion`](docs/rules/no-returned-non-null-assertion.md) | A returned value with a non-null assertion: `return lantern.wick!` | none |
-| Types | [`@typescript-eslint/no-unsafe-enum-comparison`](https://typescript-eslint.io/rules/no-unsafe-enum-comparison/) | An enum compared with a string literal or a value of another type | suggestion, needs types |
-| Types | [`@typescript-eslint/switch-exhaustiveness-check`](https://typescript-eslint.io/rules/switch-exhaustiveness-check/) | A `switch` over an enum or a union that leaves a member out | suggestion, needs types |
-| Names | [`@kai-tw/require-error-suffix`](docs/rules/require-error-suffix.md) | A class that extends an error class and does not end in `Error`, and a class that ends in `Error` and extends none | suggestion, for a rename that stays in the file |
-| Names | [`@kai-tw/require-listener-name`](docs/rules/require-listener-name.md) | A function of the file that is registered as a listener and is not named `onXxx` | suggestion, for a rename that stays in the file |
-| Names | [`@kai-tw/require-question-getter`](docs/rules/require-question-getter.md) | A boolean getter not named `isXxx`, `canXxx`, `hasXxx` or `wasXxx`, a getter named that way that returns something else, and a no-parameter method named that way | suggestion, for the method |
-| Names | [`@typescript-eslint/naming-convention`](https://typescript-eslint.io/rules/naming-convention/) | Names outside the formats listed under [Naming](#naming), an async function that does not end in `Async`, and a type name that ends in `Manager`, `Helper`, `Util` or `Utils` | none, options under [Naming](#naming) |
-| Control flow | [`complexity`](https://eslint.org/docs/latest/rules/complexity) | A function with more than 8 paths through it | none, `max` is 8 |
-| Control flow | [`no-constant-condition`](https://eslint.org/docs/latest/rules/no-constant-condition) | A condition that never changes, `while (true)` included | none, `checkLoops` is `all` |
-| Control flow | [`no-negated-condition`](https://eslint.org/docs/latest/rules/no-negated-condition) | An `if` with an `else`, or a conditional, that tests a negation | none, default options |
-| Errors | [`@kai-tw/no-empty-catch`](docs/rules/no-empty-catch.md) | A `catch` clause or a `.catch()` handler that does nothing: an empty block, or one that only gives back `undefined`, as `.catch((_error) => undefined)` | none |
-| Errors | [`@kai-tw/no-throw-generic-error`](docs/rules/no-throw-generic-error.md) | `throw new Error(…)`, where an error class of the domain is meant | none |
-| Errors | [`no-empty`](https://eslint.org/docs/latest/rules/no-empty) | An empty block other than a `catch` | none, `allowEmptyCatch` is `true` |
-| Errors | [`no-useless-catch`](https://eslint.org/docs/latest/rules/no-useless-catch) | A `catch` that only rethrows | none, default options |
-| Suppressions | [`@kai-tw/no-lint-suppression`](docs/rules/no-lint-suppression.md) | A comment that switches a rule off: `eslint-disable` | suggestion, removes the comment |
-| Suppressions | [`@typescript-eslint/ban-ts-comment`](https://typescript-eslint.io/rules/ban-ts-comment/) | `@ts-ignore`, `@ts-nocheck` and an `@ts-expect-error` without a description | none, default options |
-| Comments | [`@kai-tw/no-multi-document-jsdoc`](docs/rules/no-multi-document-jsdoc.md) | A JSDoc comment with a Markdown heading, `##` or deeper | none |
-| Safe code | [`@kai-tw/no-then-in-async`](docs/rules/no-then-in-async.md) | A `.then()` in an `async` function, where `await` is meant | none |
-| Safe code | [`@typescript-eslint/no-floating-promises`](https://typescript-eslint.io/rules/no-floating-promises/) | A promise that nothing awaits or handles | suggestion, needs types |
-| Safe code | [`@typescript-eslint/prefer-nullish-coalescing`](https://typescript-eslint.io/rules/prefer-nullish-coalescing/) | `\|\|` on a value that can be `null` or `undefined`, where `??` is meant | suggestion, needs types |
-| Safe code | [`@typescript-eslint/prefer-optional-chain`](https://typescript-eslint.io/rules/prefer-optional-chain/) | A check on a value and then on its member, where `?.` does both | fix, needs types |
-| Safe code | [`prefer-const`](https://eslint.org/docs/latest/rules/prefer-const) | A `let` that is never reassigned | fix |
+| Group | Rule | Level | What it reports | Fix |
+|---|---|---|---|---|
+| Structure | [`@kai-tw/no-top-level-function`](docs/rules/no-top-level-function.md) | warning | Functions declared at the top level of a module | none |
+| Structure | [`@kai-tw/no-global-variable`](docs/rules/no-global-variable.md) | error | A module-level `let` or `var`, and a write to a property of `globalThis`, `global`, `window` or `self` | none, `configs.browser` checks only the `let` and `var`, `configs.next` allows writes to `window` |
+| Structure | [`@typescript-eslint/no-extraneous-class`](https://typescript-eslint.io/rules/no-extraneous-class/) | warning | Classes with only static members, only a constructor, or no members | none, default options |
+| Structure | [`max-classes-per-file`](https://eslint.org/docs/latest/rules/max-classes-per-file) | warning | A file that declares more than one class | none, default options |
+| Functions | [`@kai-tw/prefer-function-declaration`](docs/rules/prefer-function-declaration.md) | warning | A named function bound to a variable: `const total = () => 1` | fix |
+| Functions | [`@kai-tw/prefer-arrow-function`](docs/rules/prefer-arrow-function.md) | warning | An anonymous `function` expression that an arrow function can replace | fix |
+| Types | [`@kai-tw/prefer-enum`](docs/rules/prefer-enum.md) | warning | Objects and arrays marked `as const`, and unions of string literals | suggestion, for an `as const` object |
+| Types | [`@kai-tw/no-double-assertion`](docs/rules/no-double-assertion.md) | error | A type assertion through `unknown` or `any`: `value as unknown as T` | none |
+| Types | [`@kai-tw/no-returned-non-null-assertion`](docs/rules/no-returned-non-null-assertion.md) | error | A returned value with a non-null assertion: `return lantern.wick!` | none |
+| Types | [`@typescript-eslint/no-unsafe-enum-comparison`](https://typescript-eslint.io/rules/no-unsafe-enum-comparison/) | error | An enum compared with a string literal or a value of another type | suggestion, needs types |
+| Types | [`@typescript-eslint/switch-exhaustiveness-check`](https://typescript-eslint.io/rules/switch-exhaustiveness-check/) | error | A `switch` over an enum or a union that leaves a member out | suggestion, needs types |
+| Names | [`@kai-tw/require-error-suffix`](docs/rules/require-error-suffix.md) | warning | A class that extends an error class and does not end in `Error`, and a class that ends in `Error` and extends none | suggestion, for a rename that stays in the file |
+| Names | [`@kai-tw/require-listener-name`](docs/rules/require-listener-name.md) | warning | A function of the file that is registered as a listener and is not named `onXxx` | suggestion, for a rename that stays in the file |
+| Names | [`@kai-tw/require-question-getter`](docs/rules/require-question-getter.md) | warning | A boolean getter not named `isXxx`, `canXxx`, `hasXxx` or `wasXxx`, a getter named that way that returns something else, and a no-parameter method named that way | suggestion, for the method |
+| Names | [`@typescript-eslint/naming-convention`](https://typescript-eslint.io/rules/naming-convention/) | warning | Names outside the formats listed under [Naming](#naming), an async function that does not end in `Async`, and a type name that ends in `Manager`, `Helper`, `Util` or `Utils` | none, options under [Naming](#naming) |
+| Control flow | [`complexity`](https://eslint.org/docs/latest/rules/complexity) | warning | A function with more than 15 paths through it | none, `max` is 15 |
+| Control flow | [`@kai-tw/no-high-complexity`](docs/rules/no-high-complexity.md) | error | A function with more than 25 paths through it: `complexity` under a second name, so that it can be an error | none, `max` is 25 |
+| Control flow | [`no-constant-condition`](https://eslint.org/docs/latest/rules/no-constant-condition) | error | A condition that never changes, `while (true)` included | none, `checkLoops` is `all` |
+| Control flow | [`no-negated-condition`](https://eslint.org/docs/latest/rules/no-negated-condition) | warning | An `if` with an `else`, or a conditional, that tests a negation | none, default options |
+| Errors | [`@kai-tw/no-empty-catch`](docs/rules/no-empty-catch.md) | error | A `catch` clause or a `.catch()` handler that does nothing: an empty block, or one that only gives back `undefined`, as `.catch((_error) => undefined)` | none |
+| Errors | [`@kai-tw/no-throw-generic-error`](docs/rules/no-throw-generic-error.md) | error | `throw new Error(…)`, where an error class of the domain is meant | none |
+| Errors | [`no-empty`](https://eslint.org/docs/latest/rules/no-empty) | error | An empty block other than a `catch` | none, `allowEmptyCatch` is `true` |
+| Errors | [`no-useless-catch`](https://eslint.org/docs/latest/rules/no-useless-catch) | error | A `catch` that only rethrows | none, default options |
+| Suppressions | [`@kai-tw/no-lint-suppression`](docs/rules/no-lint-suppression.md) | error | A comment that switches a rule off: `eslint-disable` | suggestion, removes the comment |
+| Suppressions | [`@typescript-eslint/ban-ts-comment`](https://typescript-eslint.io/rules/ban-ts-comment/) | error | `@ts-ignore`, `@ts-nocheck` and an `@ts-expect-error` without a description | none, default options |
+| Comments | [`@kai-tw/no-multi-document-jsdoc`](docs/rules/no-multi-document-jsdoc.md) | warning | A JSDoc comment with a Markdown heading, `##` or deeper | none |
+| Safe code | [`@kai-tw/no-then-in-async`](docs/rules/no-then-in-async.md) | error | A `.then()` in an `async` function, where `await` is meant | none |
+| Safe code | [`@typescript-eslint/no-floating-promises`](https://typescript-eslint.io/rules/no-floating-promises/) | error | A promise that nothing awaits or handles | suggestion, needs types |
+| Safe code | [`@typescript-eslint/prefer-nullish-coalescing`](https://typescript-eslint.io/rules/prefer-nullish-coalescing/) | warning | `\|\|` on a value that can be `null` or `undefined`, where `??` is meant | suggestion, needs types |
+| Safe code | [`@typescript-eslint/prefer-optional-chain`](https://typescript-eslint.io/rules/prefer-optional-chain/) | warning | A check on a value and then on its member, where `?.` does both | fix, needs types |
+| Safe code | [`prefer-const`](https://eslint.org/docs/latest/rules/prefer-const) | error | A `let` that is never reassigned | fix |
 
 Functions live in class methods. Inside them, a named function is `function Name() {}` or
 `async function NameAsync() {}`, and an anonymous one is `() => {}` or `async () => {}`. A
@@ -53,7 +56,7 @@ that is `async` ends its name in `Async`: `async loadAsync()`.
 The package is installed from a git tag:
 
 ```sh
-npm install --save-dev github:kai-tw/eslint-config#v0.6.0
+npm install --save-dev github:kai-tw/eslint-config#v0.7.0
 ```
 
 which adds this to `package.json`:
@@ -61,7 +64,7 @@ which adds this to `package.json`:
 ```json
 {
   "devDependencies": {
-    "@kai-tw/eslint-config": "github:kai-tw/eslint-config#v0.6.0"
+    "@kai-tw/eslint-config": "github:kai-tw/eslint-config#v0.7.0"
   }
 }
 ```
@@ -95,7 +98,7 @@ The sources are plain JavaScript modules with JSDoc types, so nothing is built o
 
 The default export is the plugin. Its configs are arrays of flat config objects, spread into
 the consumer's config. A project uses the one config for its kind. Each of them registers
-the `@kai-tw` plugin and turns on the rules above as errors, and none names `files` for
+the `@kai-tw` plugin and turns on the rules above at their level, and none names `files` for
 those rules, so they apply to every file the consumer lints.
 
 They also set `linterOptions.noInlineConfig`, so ESLint ignores every inline config comment:

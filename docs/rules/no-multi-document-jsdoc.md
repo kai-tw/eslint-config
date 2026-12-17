@@ -6,7 +6,7 @@ document. Each section belongs on the declaration it is about: the class keeps i
 a method its behaviour, a field its reason. It grew from `avoid_multi_document_dartdoc` in
 `dart_lints`.
 
-Enabled as an error by `configs.next`, `configs.api` and `configs.browser`. It has no
+Enabled as a warning by `configs.next`, `configs.api` and `configs.browser`. It has no
 options.
 
 ## What it reports
